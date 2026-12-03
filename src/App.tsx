@@ -98,7 +98,27 @@ type ViewMode = (typeof VIEW_OPTIONS)[number]['id'];
 
 const PANEL = 'rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900';
 
+const canonicalPath = (path: string) => path.replace(/\/+$/, '') + '/';
+const tagFromPath = (path: string) =>
+  /^\/builds\/(?:windows11|windows10|windowsserver)\/(\d{2}h\d|\d{4})\/?$/i.exec(path)?.[1]?.toUpperCase() ?? null;
+
 function AppContent() {
+  const [routePath, setRoutePath] = useState(() => window.location.pathname);
+  // XenForo owns the landing page and version-line metadata. Preserve its exact
+  // values when the hydrated document is revisited via browser history.
+  const serverMetadata = useMemo(() => {
+    if (!document.getElementById('windows-builds-root')) return null;
+    const selectors = ['link[rel="canonical"]', 'meta[name="description"]', 'meta[name="keywords"]',
+      'meta[property="og:title"]', 'meta[property="og:description"]', 'meta[property="og:url"]'];
+    return {
+      path: canonicalPath(window.location.pathname), title: document.title,
+      values: selectors.map(selector => {
+        const element = document.querySelector(selector);
+        const attr = selector.startsWith('link') ? 'href' : 'content';
+        return { selector, attr, value: element?.getAttribute(attr) ?? null };
+      }),
+    };
+  }, []);
   const getInitialTab = useCallback((): TabType => {
     const rootElement = document.getElementById('windows-builds-root');
     const section = rootElement?.dataset.section;
@@ -142,8 +162,8 @@ function AppContent() {
   const [downloadFilter, setDownloadFilter] = useState<DownloadFilter>(initialUrl.downloadFilter);
   // /builds/<family>/<tag>/ pages arrive with data-tag on the mount point; the
   // tag seeds the search box so the list opens on that version line.
-  const initialTag = useMemo(() => document.getElementById('windows-builds-root')?.dataset.tag ?? null, []);
-  const [searchQuery, setSearchQuery] = useState(initialUrl.searchQuery || initialTag || '');
+  const routeTag = tagFromPath(routePath);
+  const [searchQuery, setSearchQuery] = useState(initialUrl.searchQuery || routeTag || '');
   const [viewMode, setViewMode] = useState<ViewMode>(initialUrl.viewMode);
   const [kind, setKind] = useState<UpdateKind | null>(isUpdateKind(initialUrl.kind) ? initialUrl.kind : null);
   const [selectedBuild, setSelectedBuild] = useState<BuildRecord | null>(null);
@@ -164,7 +184,16 @@ function AppContent() {
 
   const builds = useMemo(() => query.data ?? [], [query.data]);
 
-  const updatePageMetadata = useCallback((tab: TabType) => {
+  const updatePageMetadata = useCallback((tab: TabType, path: string) => {
+    if (serverMetadata && serverMetadata.path === canonicalPath(path)) {
+      document.title = serverMetadata.title;
+      for (const { selector, attr, value } of serverMetadata.values) {
+        const element = document.querySelector(selector);
+        if (value === null) element?.remove();
+        else element?.setAttribute(attr, value);
+      }
+      return;
+    }
     const metaData = {
       windows11: {
         title: 'Windows 11 Builds Tracker - Public & Insider Releases',
@@ -235,12 +264,14 @@ function AppContent() {
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute('href', `https://windowsforum.com${TAB_PATHS[tab]}`);
+    const url = `https://windowsforum.com${canonicalPath(TAB_PATHS[tab])}`;
+    canonical.setAttribute('href', url);
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
 
     // JSON-LD is set server-side in templates.xml with the full WebApplication +
     // ItemList payload. Don't overwrite it here — the client-only blob lacks
     // mainEntity.ItemList and would downgrade the rendered DOM.
-  }, []);
+  }, [serverMetadata]);
 
   const handleTabChange = useCallback((newTab: TabType) => {
     // Re-clicking the current tab used to push a duplicate history entry, so
@@ -264,7 +295,10 @@ function AppContent() {
       if (value) shared.set(key, value);
     }
     const qs = shared.toString();
-    window.history.pushState({ tab: newTab }, '', `${TAB_PATHS[newTab]}${qs ? `?${qs}` : ''}`);
+    const path = canonicalPath(TAB_PATHS[newTab]);
+    setSearchQuery(shared.get('q') ?? '');
+    setRoutePath(path);
+    window.history.pushState({ tab: newTab }, '', `${path}${qs ? `?${qs}` : ''}`);
   }, [activeTab]);
 
   const handleTabKeyDown = useCallback((event: ReactKeyboardEvent<HTMLButtonElement>, currentTab: TabType) => {
@@ -299,8 +333,8 @@ function AppContent() {
   }, [handleTabChange]);
 
   useEffect(() => {
-    updatePageMetadata(activeTab);
-  }, [activeTab, updatePageMetadata]);
+    updatePageMetadata(activeTab, routePath);
+  }, [activeTab, routePath, updatePageMetadata]);
 
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
@@ -321,7 +355,8 @@ function AppContent() {
       }));
       setPlatformFilter(parsed.platform);
       setDownloadFilter(parsed.downloadFilter);
-      setSearchQuery(parsed.searchQuery);
+      setRoutePath(window.location.pathname);
+      setSearchQuery(parsed.searchQuery || tagFromPath(window.location.pathname) || '');
       setViewMode(parsed.viewMode);
       setKind(isUpdateKind(parsed.kind) ? parsed.kind : null);
 
@@ -349,11 +384,11 @@ function AppContent() {
       downloadFilter: activeTab === 'edge' ? downloadFilter : 'All',
       // The version line seeded from /builds/<family>/<tag>/ is already in
       // the path; only a query the visitor typed belongs in ?q=.
-      searchQuery: initialTag && searchQuery.trim().toUpperCase() === initialTag.toUpperCase() ? '' : searchQuery,
+      searchQuery: routeTag && searchQuery.trim().toUpperCase() === routeTag.toUpperCase() ? '' : searchQuery,
       viewMode,
     });
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs}`);
-  }, [activeTab, filters, platformFilter, downloadFilter, searchQuery, viewMode, initialTag, kind]);
+  }, [activeTab, filters, platformFilter, downloadFilter, searchQuery, viewMode, routeTag, kind]);
 
   const isEdgeTab = activeTab === 'edge';
   const isOfficeTab = activeTab === 'office365';
@@ -561,7 +596,7 @@ function AppContent() {
             className="focus:outline-none grid gap-4 @5xl:grid-cols-[minmax(0,1fr)_20rem] items-start"
           >
             <div className="space-y-4 min-w-0">
-              <VersionGuide tab={activeTab} builds={builds} activeTag={initialTag} loading={query.isLoading} onOpen={setSelectedBuild} />
+              <VersionGuide tab={activeTab} builds={builds} activeTag={routeTag} loading={query.isLoading} onOpen={setSelectedBuild} />
 
               <a href="#wf-channels-heading" className="@5xl:hidden flex items-center justify-between rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-4 py-3 text-sm">
                 <span>

@@ -193,6 +193,40 @@ describe('error handling', () => {
 });
 
 describe('tab navigation', () => {
+  it.each([
+    ['/builds/', 'Microsoft Builds Tracker', ''],
+    ['/builds/windows11/24h2/', 'Windows 11 24H2 builds', '24H2'],
+  ])('restores the server page and its search filter at %s', async (path, title, tag) => {
+    window.history.replaceState(null, '', path);
+    const container = document.createElement('div');
+    container.id = 'windows-builds-root';
+    container.dataset.section = 'windows11';
+    document.body.appendChild(container);
+    const canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    canonical.href = 'https://windowsforum.com' + path;
+    document.head.querySelector('link[rel="canonical"]')?.remove();
+    document.head.appendChild(canonical);
+    document.title = title;
+    const user = userEvent.setup();
+    try {
+      render(<App />, { container });
+      expect(canonical.href).toBe('https://windowsforum.com' + path);
+      expect(document.title).toBe(title);
+      expect(screen.getByRole('searchbox')).toHaveValue(tag);
+      await user.click(screen.getByRole('tab', { name: /Microsoft Edge/ }));
+      expect(canonical.href).toBe('https://windowsforum.com/builds/edge/');
+      expect(screen.getByRole('searchbox')).toHaveValue('');
+      window.history.back();
+      await waitFor(() => expect(canonical.href).toBe('https://windowsforum.com' + path));
+      expect(document.title).toBe(title);
+      expect(screen.getByRole('searchbox')).toHaveValue(tag);
+      expect(window.location.search).toBe('');
+    } finally {
+      canonical.remove();
+    }
+  });
+
   it('exposes one selected tab and its associated panel', async () => {
     render(<App />);
     await buildCount(3);
