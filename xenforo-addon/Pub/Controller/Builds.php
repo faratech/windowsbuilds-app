@@ -118,6 +118,35 @@ class Builds extends AbstractController
         return $this->redirectPermanently('/builds/' . $hit['family'] . '/' . $hit['build'] . '/');
     }
 
+    private static ?\GuzzleHttp\ClientInterface $detailHttpClient = null;
+
+    /**
+     * Reuse a single Guzzle CurlHandler client per request and attach a
+     * persistent libcurl share handle across lsphp requests so TCP keep-alive
+     * sockets to the loopback detail API (127.0.0.1:8000) stay warm across
+     * php_request_shutdown() boundaries.
+     */
+    protected static function detailClient(): \GuzzleHttp\ClientInterface
+    {
+        if (self::$detailHttpClient === null)
+        {
+            $opts = [
+                'handler' => \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\CurlHandler()),
+            ];
+            if (function_exists('curl_share_init_persistent'))
+            {
+                $opts['curl'] = [
+                    \CURLOPT_SHARE => curl_share_init_persistent([
+                        \CURL_LOCK_DATA_CONNECT,
+                        \CURL_LOCK_DATA_DNS,
+                    ]),
+                ];
+            }
+            self::$detailHttpClient = \XF::app()->http()->createClient($opts);
+        }
+        return self::$detailHttpClient;
+    }
+
     /**
      * GET a JSON document from the detail API. Returns null on 404 and throws a
      * 503 reply on any other failure so the page never renders half-empty.
@@ -145,7 +174,7 @@ class Builds extends AbstractController
 
         try
         {
-            $response = \XF::app()->http()->client()->get(self::DETAIL_API . $path, [
+            $response = self::detailClient()->get(self::DETAIL_API . $path, [
                 'timeout' => 8,
                 'connect_timeout' => 2,
                 'http_errors' => false,
