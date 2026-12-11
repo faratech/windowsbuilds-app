@@ -25,23 +25,24 @@ const normalizeThemeMode = (value: string | null | undefined): 'light' | 'dark' 
   return null;
 };
 
+// A class added by this app must not override later system preference changes.
+let mirroredDark = false;
+
 const readXfStyleVariationCookie = (): 'light' | 'dark' | null => {
   const html = document.documentElement;
   const cookiePrefix = html.getAttribute('data-cookie-prefix') || 'xf_';
-  const cookieNames = [`${cookiePrefix}style_variation`, 'style_variation'];
-
-  for (const cookieName of cookieNames) {
-    const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${cookieName}=([^;]*)`));
-
-    if (!match) {
-      continue;
+  const cookies = document.cookie.split(';').map(part => part.trimStart());
+  for (const name of [`${cookiePrefix}style_variation`, 'style_variation']) {
+    const pair = cookies.find(part => part.startsWith(`${name}=`));
+    if (!pair) continue;
+    try {
+      const variation = decodeURIComponent(pair.slice(name.length + 1));
+      if (variation === 'alternate') return 'dark';
+      if (variation === 'default') return 'light';
+    } catch {
+      // Ignore malformed percent escapes and try the next theme source.
     }
-
-    const variation = decodeURIComponent(match[1]);
-    if (variation === 'alternate') return 'dark';
-    if (variation === 'default') return 'light';
   }
-
   return null;
 };
 
@@ -60,7 +61,7 @@ export const resolveActualMode = (): 'light' | 'dark' => {
 
   if (html.classList.contains('litemode')) return 'light';
   if (html.classList.contains('light')) return 'light';
-  if (html.classList.contains('dark')) return 'dark';
+  if (!mirroredDark && html.classList.contains('dark')) return 'dark';
 
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 };
@@ -77,7 +78,9 @@ export function applyThemeMode(actualMode: 'light' | 'dark'): void {
 
   root.setAttribute('data-wf-theme', actualMode);
   root.style.colorScheme = actualMode;
-  root.classList.toggle('dark', actualMode === 'dark');
+  const dark = actualMode === 'dark';
+  mirroredDark = dark && (mirroredDark || !root.classList.contains('dark'));
+  root.classList.toggle('dark', dark);
 
   Object.entries(theme.colors).forEach(([key, value]) => {
     root.style.setProperty(`--color-${key}`, value);
