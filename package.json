@@ -19,6 +19,7 @@
     "deploy": "./deploy.sh",
     "deploy:addon": "./deploy-addon.sh",
     "update:controller": "./update-controller.sh",
+    "postupdate:controller": "./deploy-addon.sh --refresh-controller-hash",
     "build:full": "npm run build && npm run deploy && npm run deploy:addon && npm run update:controller"
   },
   "dependencies": {

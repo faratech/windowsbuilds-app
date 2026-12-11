@@ -12,6 +12,46 @@ repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source_dir="$repo_root/xenforo-addon/"
 destination_dir="${ADDON_DEST:-/web/public_html/src/addons/WindowsBuilds/}"
 
+refresh_controller_hash() {
+  python3 - "$1" <<'PY'
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+from tempfile import NamedTemporaryFile
+
+controller = Path(sys.argv[1])
+manifest = controller.parents[2] / "hashes.json"
+key = "src/addons/WindowsBuilds/Pub/Controller/Builds.php"
+hashes = json.loads(manifest.read_bytes())
+if key not in hashes:
+    sys.exit("Missing Builds controller entry in XenForo manifest")
+digest = hashlib.sha256(controller.read_bytes().replace(b"\r", b"")).hexdigest()
+if hashes[key] != digest:
+    hashes[key] = digest
+    info = manifest.stat()
+    with NamedTemporaryFile(dir=manifest.parent, delete=False) as tmp:
+        path = Path(tmp.name)
+        try:
+            tmp.write(json.dumps(hashes, indent=4).encode())
+            tmp.flush()
+            if os.geteuid() == 0:
+                os.fchown(tmp.fileno(), info.st_uid, info.st_gid)
+            os.fchmod(tmp.fileno(), stat.S_IMODE(info.st_mode))
+            tmp.close()
+            path.replace(manifest)
+        finally:
+            path.unlink(missing_ok=True)
+PY
+}
+
+if [[ "${1:-}" == --refresh-controller-hash ]]; then
+  refresh_controller_hash "${CONTROLLER_PATH:-$destination_dir/Pub/Controller/Builds.php}"
+  exit 0
+fi
+
 if [[ ! -d "$source_dir" ]]; then
   printf 'Missing add-on source: %s\n' "$source_dir" >&2
   exit 1
@@ -74,6 +114,7 @@ if [[ -f "$staged_controller" && -n "$cur_js" && -n "$cur_css" ]]; then
   fi
   php -l "$staged_controller" >/dev/null
 fi
+refresh_controller_hash "$staged_controller"
 
 # Swap the complete staged tree in; restore the previous tree on any failure.
 if [[ -d "$destination_dir" ]]; then

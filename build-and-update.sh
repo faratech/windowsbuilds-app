@@ -28,7 +28,7 @@ echo "✅ Build complete!"
 echo ""
 
 echo "🔄 Updating XenForo controller..."
-./update-controller.sh
+npm run update:controller
 
 echo ""
 echo "🎉 Build and update complete!"
