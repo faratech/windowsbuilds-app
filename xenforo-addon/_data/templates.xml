@@ -269,7 +269,7 @@
                 <xf:if is="$channelText"><li class="wbb-pill wbb-pill--{$tone}">{$channelText}</li></xf:if>
                 <xf:if is="$b.kind_label"><li class="wbb-pill">{$b.kind_label}</li></xf:if>
                 <xf:if is="$b.branch"><li class="wbb-pill">{$b.branch}</li></xf:if>
-                <xf:if is="$b.kb"><li class="wbb-pill wbb-pill--kb"><xf:if is="$b.kb_url"><a href="{$b.kb_url}" target="_blank" rel="noopener nofollow">{$b.kb}<span class="u-srOnly"> — Microsoft's article, opens in a new tab</span></a><xf:else />{$b.kb}</xf:if></li></xf:if>
+                <xf:if is="$b.kb"><li class="wbb-pill wbb-pill--kb"><xf:if is="$b.kb_url"><a href="{$b.kb_url}" target="_blank" rel="noopener nofollow">{$b.kb}<span class="u-srOnly"> — <xf:if is="($b.kb_link_state ?? '') == 'catalog'">Microsoft Update Catalog<xf:elseif is="($b.kb_link_state ?? '') == 'archive'" />Internet Archive copy<xf:else />Microsoft's article</xf:if>, opens in a new tab</span></a><xf:else />{$b.kb}</xf:if></li></xf:if>
                 <xf:if is="$b.release_date"><li class="wbb-pill"><xf:fa icon="fa-calendar" /> <time datetime="{$b.release_date}">{$meta.released}</time></li>
                 <xf:elseif is="$b.created" /><li class="wbb-pill"><xf:fa icon="fa-calendar" /> <time datetime="{$b.created_iso}">{{ date($b.created, 'M j, Y') }}</time></li></xf:if>
                 <xf:foreach loop="$b.records" value="$rec"><li class="wbb-pill wbb-pill--mono">{$rec.arch}</li></xf:foreach>
@@ -343,7 +343,7 @@
                             <xf:else />
                                 <p class="wbb-muted">Microsoft lists no known issues for this update<xf:if is="$b.kb"> ({$b.kb})</xf:if>.</p>
                             </xf:if>
-                            <xf:if is="$b.kb_url"><p class="wbb-more"><a href="{$b.kb_url}" target="_blank" rel="noopener nofollow">Microsoft's release notes for {$b.kb} &rsaquo;</a></p></xf:if>
+                            <xf:if is="$b.kb_url AND ($b.kb_link_state ?? '') != 'catalog' AND ($b.kb_link_state ?? '') != 'archive'"><p class="wbb-more"><a href="{$b.kb_url}" target="_blank" rel="noopener nofollow">Microsoft's release notes for {$b.kb} &rsaquo;</a></p></xf:if>
                         </div>
                     </div>
                 </section>
@@ -444,7 +444,7 @@
                             <xf:if is="$b.line.status"><dt>Line status</dt><dd>{$b.line.note}</dd></xf:if>
                             <xf:if is="$channelText"><dt>Channel</dt><dd>{$channelText}</dd></xf:if>
                             <xf:if is="$b.kind_label"><dt>Package</dt><dd>{$b.kind_label}</dd></xf:if>
-                            <xf:if is="$b.kb"><dt>Update</dt><dd><a href="{$b.kb_url}" target="_blank" rel="noopener nofollow">{$b.kb}</a><xf:if is="$b.update_type_label"> <span class="wbb-muted">&middot; {$b.update_type_label}</span></xf:if></dd></xf:if>
+                            <xf:if is="$b.kb"><dt>Update</dt><dd><xf:if is="$b.kb_url"><a href="{$b.kb_url}" target="_blank" rel="noopener nofollow">{$b.kb}</a><xf:else />{$b.kb}</xf:if><xf:if is="$b.update_type_label"> <span class="wbb-muted">&middot; {$b.update_type_label}</span></xf:if></dd></xf:if>
                             <xf:if is="$b.release_date"><dt>Released</dt><dd><time datetime="{$b.release_date}">{{ date(date_from_format('Y-m-d', $b.release_date), 'F j, Y') }}</time> <span class="wbb-muted">(Microsoft)</span></dd>
                             <xf:elseif is="$b.created" /><dt>Released</dt><dd><time datetime="{$b.created_iso}">{{ date($b.created, 'F j, Y') }}</time> <span class="wbb-muted">(UUP Dump)</span></dd></xf:if>
                             <xf:if is="$b.records"><dt>Architectures</dt><dd>{$b.records|pluck('arch')|join(', ')}</dd></xf:if>
