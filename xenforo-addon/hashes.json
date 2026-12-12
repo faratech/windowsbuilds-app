@@ -1,7 +1,7 @@
 {
     "src/addons/WindowsBuilds/addon.json": "3114ee620d7e0e92d072d7910f16e3eed826bb5b494a6cf1ed51adf4ad2e5a91",
     "src/addons/WindowsBuilds/Cron/GenerateSitemap.php": "37578f65bf4cf63bb3d732c217a95da209b4fe6c5826570fbe1b2ad9a7d4c783",
-    "src/addons/WindowsBuilds/Pub/Controller/Builds.php": "c2197cafcfeb3beb81a9c8507c1d559a00aa7b71e1c9272764fabbc807e13731",
+    "src/addons/WindowsBuilds/Pub/Controller/Builds.php": "aed206dd2f401bd9f8de11e50e5ffc0c9148f706c8e82d8f5bc25a16bc0b32d7",
     "src/addons/WindowsBuilds/Service/EdgeUpdates.php": "fffcc639f33bd80ae393bbc592af911298b548f7c8029c6e6651e11f54cfb2c2",
     "src/addons/WindowsBuilds/Service/ExtractCab.php": "c9de60da3388c7acb32c06efd3fd21c605ef6555310c497bc08afe68f52fd9c8",
     "src/addons/WindowsBuilds/Service/Office365.php": "c30b6507221f2d296ffa9be744434534da5fee89e1f4f1fd9b9573aee0cec9bb",

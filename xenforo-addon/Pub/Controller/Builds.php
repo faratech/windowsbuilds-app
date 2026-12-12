@@ -147,6 +147,44 @@ class Builds extends AbstractController
         return self::$detailHttpClient;
     }
 
+    /** A restarting local API may refuse a connection before any data is sent. */
+    private static function requestDetail(string $path): \Psr\Http\Message\ResponseInterface
+    {
+        $client = self::detailClient();
+        $remaining = 8.0;
+        $deadline = hrtime(true) + 8_000_000_000;
+        $delayUs = 100_000;
+        while (true)
+        {
+            try
+            {
+                return $client->get(self::DETAIL_API . $path, [
+                    'timeout' => $remaining,
+                    'connect_timeout' => min(2.0, $remaining),
+                    'http_errors' => false,
+                    'headers' => ['Accept' => 'application/json'],
+                ]);
+            }
+            catch (\GuzzleHttp\Exception\ConnectException $e)
+            {
+                // Share the original eight seconds across attempts and sleeps.
+                // Never retry HTTP responses, read timeouts or other errors.
+                if (($e->getHandlerContext()['errno'] ?? null) !== \CURLE_COULDNT_CONNECT
+                    || hrtime(true) + $delayUs * 1000 + 250_000_000 > $deadline)
+                {
+                    throw $e;
+                }
+                usleep($delayUs);
+                $remaining = ($deadline - hrtime(true)) / 1_000_000_000;
+                if ($remaining < 0.05)
+                {
+                    throw $e;
+                }
+                $delayUs = min(1_000_000, $delayUs * 2);
+            }
+        }
+    }
+
     /**
      * GET a JSON document from the detail API. Returns null on 404 and throws a
      * 503 reply on any other failure so the page never renders half-empty.
@@ -174,12 +212,7 @@ class Builds extends AbstractController
 
         try
         {
-            $response = self::detailClient()->get(self::DETAIL_API . $path, [
-                'timeout' => 8,
-                'connect_timeout' => 2,
-                'http_errors' => false,
-                'headers' => ['Accept' => 'application/json'],
-            ]);
+            $response = self::requestDetail($path);
         }
         catch (\Throwable $e)
         {
