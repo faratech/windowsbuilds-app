@@ -9,7 +9,7 @@
     "src/addons/WindowsBuilds/Service/Sitemap.php": "8a391bcd8b1fc77f03b197dfa26587d1aea92157e0cc604b2b65887acf1e9b6e",
     "src/addons/WindowsBuilds/Setup.php": "ce212182b674571f65cab7348a37e40f2a356c0ccacb68b3947ea7b26abcf654",
     "src/addons/WindowsBuilds/Widget/LatestBuilds.php": "47850e283da95d7ff6c15311f55fc3b2a59b0b5f82156d84d15e9e953f9cd7ee",
-    "src/addons/WindowsBuilds/Widget/ThreadUpdateCard.php": "1bad7a8db32d20774542935b7d1a527a644013bad0f64189703f3270019ac88c",
+    "src/addons/WindowsBuilds/Widget/ThreadUpdateCard.php": "5e42e78bfde6986318ceaa9c224155937a827dc055af20afa3b46451c879e288",
     "src/addons/WindowsBuilds/_data/activity_summary_definitions.xml": "99d8c2563a31320d66f958fc8bda78613545f5f7959bb3cf5318805e3a3c39d2",
     "src/addons/WindowsBuilds/_data/admin_navigation.xml": "064ec797484ac00d5ee37367b50b06846d11f480d00550997712707f8fdac8c0",
     "src/addons/WindowsBuilds/_data/admin_permission.xml": "ec6fb97cebf0bceb24f1ed1d5778c1db54eeb7535fbb3e31d824840e7aa9ff87",

@@ -161,7 +161,8 @@ class ThreadUpdateCard
 				ON (p.post_id = r.post_id AND p.thread_id = r.thread_id AND p.message_state = 'visible')
 			 INNER JOIN xf_thread AS t ON t.thread_id = r.thread_id
 			 LEFT JOIN wf_build_kb AS k ON (k.family = r.family AND k.build = r.build)
-			 LEFT JOIN wf_kb_link_state AS s ON s.kb = k.kb
+			 LEFT JOIN wf_kb_link_state AS s
+				ON s.kb = CASE WHEN r.family IS NULL THEN r.value ELSE k.kb END
 			 WHERE r.thread_id = ? AND r.tier = 'exact'
 			   AND r.kind IN ('kb', 'build')
 			   -- A KB with no build row still identifies a real update: Microsoft's
@@ -247,6 +248,22 @@ class ThreadUpdateCard
 			: null;
 	}
 
+	/** Both sources use the verdict for the KB actually displayed to the reader. */
+	private static function kbUrl(array $row, string $kb, ?string $original): ?string
+	{
+		switch (self::linkState($row))
+		{
+			case 'dead':
+				return null;
+			case 'catalog':
+				return 'https://www.catalog.update.microsoft.com/Search.aspx?q=' . rawurlencode($kb);
+			case 'archive':
+				return self::archiveUrl($row);
+			default:
+				return $original;
+		}
+	}
+
 	private static function reference(array $row): array
 	{
 		if ($row['family'] === null)
@@ -263,13 +280,7 @@ class ThreadUpdateCard
 				'tag' => null,
 				'tag_url' => null,
 				'kb' => $kb,
-				'kb_url' => $linkState === 'catalog'
-					? 'https://www.catalog.update.microsoft.com/Search.aspx?q=' . $kb
-					: ($linkState === 'archive'
-						? self::archiveUrl($row)
-						: ($linkState === 'dead'
-							? null
-							: 'https://support.microsoft.com/help/' . substr($kb, 2))),
+				'kb_url' => self::kbUrl($row, $kb, 'https://support.microsoft.com/help/' . substr($kb, 2)),
 				'kb_title' => $linkState === 'archive'
 					? 'Archived copy - Internet Archive'
 					: null,
@@ -307,10 +318,12 @@ class ThreadUpdateCard
 			'tag' => $tag,
 			'tag_url' => ($renderable && $tag) ? '/builds/' . $family . '/' . strtolower($tag) . '/' : null,
 			'kb' => $row['kb'] ? (string) $row['kb'] : null,
-			'kb_url' => (!$row['kb_url'] || self::linkState($row) === 'dead')
-				? null
-				: (string) $row['kb_url'],
-			'kb_title' => $row['kb_title'] ? (string) $row['kb_title'] : null,
+			'kb_url' => $row['kb']
+				? self::kbUrl($row, (string) $row['kb'], $row['kb_url'] ?: null)
+				: null,
+			'kb_title' => self::linkState($row) === 'archive'
+				? 'Archived copy - Internet Archive'
+				: ($row['kb_title'] ?: null),
 			'release_date' => self::dateValue($row['release_date'] ?? null),
 			'release_display' => self::dateDisplay($row['release_date'] ?? null),
 			'update_type_label' => self::updateTypeLabel($row['update_type'] ?? null),
