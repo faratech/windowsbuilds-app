@@ -1,15 +1,15 @@
 {
     "src/addons/WindowsBuilds/addon.json": "3114ee620d7e0e92d072d7910f16e3eed826bb5b494a6cf1ed51adf4ad2e5a91",
     "src/addons/WindowsBuilds/Cron/GenerateSitemap.php": "37578f65bf4cf63bb3d732c217a95da209b4fe6c5826570fbe1b2ad9a7d4c783",
-    "src/addons/WindowsBuilds/Pub/Controller/Builds.php": "aed206dd2f401bd9f8de11e50e5ffc0c9148f706c8e82d8f5bc25a16bc0b32d7",
-    "src/addons/WindowsBuilds/Service/EdgeUpdates.php": "fffcc639f33bd80ae393bbc592af911298b548f7c8029c6e6651e11f54cfb2c2",
+    "src/addons/WindowsBuilds/Pub/Controller/Builds.php": "6349967f84f5d0daa0ce5356dd244707d235fc5eacd8b7b74814e26a4a4b384e",
+    "src/addons/WindowsBuilds/Service/EdgeUpdates.php": "bcea83e0546a81da854c5303e34f6410fc8e2f2f3b72859768dd27e0a0b81ca0",
     "src/addons/WindowsBuilds/Service/ExtractCab.php": "c9de60da3388c7acb32c06efd3fd21c605ef6555310c497bc08afe68f52fd9c8",
-    "src/addons/WindowsBuilds/Service/Office365.php": "75a431a4d0640335af076a9dfddec313251d2da0964aaf33ab4132c37fa255b1",
+    "src/addons/WindowsBuilds/Service/Office365.php": "bf43aa22c57e63fbbd88c5bbcd614e084501695eb4c75fcca0b4b230b8a5203b",
     "src/addons/WindowsBuilds/Service/ReleaseClassifier.php": "14808f1557ec4769612d9d5f81974df3bfc07da5959d0c0883a7b226a6a4e832",
     "src/addons/WindowsBuilds/Service/Sitemap.php": "29c4b3f85d08ca58875db992f456d681eac428befe72c018d6c726b19a969e6d",
     "src/addons/WindowsBuilds/Setup.php": "ce212182b674571f65cab7348a37e40f2a356c0ccacb68b3947ea7b26abcf654",
     "src/addons/WindowsBuilds/Widget/LatestBuilds.php": "c597c128c7a2fddd7436618684fb30eb6115cac496adc8e7128832f1008e975b",
-    "src/addons/WindowsBuilds/Widget/ThreadUpdateCard.php": "53044d29815822e69515eadaed4ec88b8aae2254188a12490a53cd2a705f2e3a",
+    "src/addons/WindowsBuilds/Widget/ThreadUpdateCard.php": "bcbecbb4571f63889af819419e128e8fa4f49af6a927894066729a0879be7f75",
     "src/addons/WindowsBuilds/_data/activity_summary_definitions.xml": "99d8c2563a31320d66f958fc8bda78613545f5f7959bb3cf5318805e3a3c39d2",
     "src/addons/WindowsBuilds/_data/admin_navigation.xml": "064ec797484ac00d5ee37367b50b06846d11f480d00550997712707f8fdac8c0",
     "src/addons/WindowsBuilds/_data/admin_permission.xml": "ec6fb97cebf0bceb24f1ed1d5778c1db54eeb7535fbb3e31d824840e7aa9ff87",
@@ -33,8 +33,9 @@
     "src/addons/WindowsBuilds/_data/routes.xml": "7342a8553df39615b7116049f97e4d0b78d2704318c2e6a5a8d843297cdd0bfe",
     "src/addons/WindowsBuilds/_data/style_properties.xml": "8b8690a8512f01f219dd2da76e3d0c5f62afc1f317b87794a7331c859c36a7a8",
     "src/addons/WindowsBuilds/_data/style_property_groups.xml": "68e1879cb3846c42d978487aa8d5145ff3335fc39e58016878824d5cf3fd684c",
-    "src/addons/WindowsBuilds/_data/templates.xml": "9c9d1223e81486c25500ef9d71856533d497efe7a2d2c7ec40cc55f7b931e727",
+    "src/addons/WindowsBuilds/_data/templates.xml": "f6b0451a2331e0b1234896e58c8fbbb4953ed0aa5c58e69bb5562ab3c7286f54",
     "src/addons/WindowsBuilds/_data/template_modifications.xml": "d93414a10649461b5930419c246beeff64288dedfa0c579ce81b0e95d6df9d46",
     "src/addons/WindowsBuilds/_data/widget_definitions.xml": "37e46965256430f24004c2e7f08ba08f9b0d1cbcc4d70e84b3f4e3ffb713e64b",
-    "src/addons/WindowsBuilds/_data/widget_positions.xml": "a29cee66134f6bc5d75ed9df1eef21096c24401915c5b5c774389c3d7bb2d5b3"
+    "src/addons/WindowsBuilds/_data/widget_positions.xml": "a29cee66134f6bc5d75ed9df1eef21096c24401915c5b5c774389c3d7bb2d5b3",
+    "src/addons/WindowsBuilds/Service/FetchGate.php": "839cd8887fca50872a416a60cebaf04a16810af9bc1f02438e70c4e84ca30239"
 }

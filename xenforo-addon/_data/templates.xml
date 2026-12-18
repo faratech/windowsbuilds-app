@@ -533,18 +533,21 @@
                 var frag = document.createDocumentFragment();
                 var linkRe = /\[([^\]]{1,200})\]\((https?:\/\/[^\s)]+)\)/g;
                 d.summary.split(/\n\s*\n/).forEach(function (para) {
-                    var text = para.replace(/\*\*/g, '').replace(/\s*\(https?:\/\/[^\s)]*\)/g, '').trim();
-                    if (!text) return;
+                    // Bare "(https://...)" leftovers are noise, but they are removed from the text between
+                    // links: removing them first took the target off every "[label](url)".
+                    var bare = function (s) { return s.replace(/\s*\(https?:\/\/[^\s)]*\)/g, ''); };
+                    var text = para.replace(/\*\*/g, '').trim();
+                    if (!bare(text).trim()) return;
                     var p = document.createElement('p');
                     var last = 0, m;
                     while ((m = linkRe.exec(text)) !== null) {
-                        p.appendChild(document.createTextNode(text.slice(last, m.index)));
+                        p.appendChild(document.createTextNode(bare(text.slice(last, m.index))));
                         var a = document.createElement('a');
                         a.href = m[2]; a.rel = 'nofollow noopener'; a.target = '_blank'; a.textContent = m[1];
                         p.appendChild(a);
                         last = m.index + m[0].length;
                     }
-                    p.appendChild(document.createTextNode(text.slice(last)));
+                    p.appendChild(document.createTextNode(bare(text.slice(last))));
                     frag.appendChild(p);
                 });
                 if (pending) pending.remove();
@@ -911,8 +914,8 @@ linkable one. Articles that name only CVEs get the vulnerabilities card on its o
 			<ul class="wbbUpdate-also">
 				<xf:foreach loop="$card.secondary" value="$ref">
 					<li>
-						<xf:if is="$ref.permalink"><a href="{$ref.permalink}">{$ref.build}</a><xf:else /><span class="wbbUpdate-alsoPlain">{$ref.build}</span></xf:if>
-						<span class="wbbUpdate-alsoMeta"><xf:if is="$ref.family_label">{$ref.family_label}</xf:if><xf:if is="$ref.kb"> &middot; {$ref.kb}</xf:if></span>
+						<xf:if is="$ref.permalink"><a href="{$ref.permalink}">{$ref.build}</a><xf:elseif is="$ref.build" /><span class="wbbUpdate-alsoPlain">{$ref.build}</span><xf:elseif is="$ref.kb_url" /><a href="{$ref.kb_url}" rel="external nofollow noopener" title="{$ref.kb_title}">{$ref.kb}</a><xf:else /><span class="wbbUpdate-alsoPlain">{$ref.kb}</span></xf:if>
+						<span class="wbbUpdate-alsoMeta"><xf:if is="$ref.family_label">{$ref.family_label}</xf:if><xf:if is="$ref.kb AND $ref.build"> &middot; {$ref.kb}</xf:if></span>
 					</li>
 				</xf:foreach>
 			</ul>

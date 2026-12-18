@@ -62,7 +62,11 @@ class Office365
         // Get existing cached data to preserve historical entries
         // Even if cache is expired, we want to preserve the historical data
         $existingBuilds = ($cacheData && is_array($cacheData['data'] ?? null)) ? $cacheData['data'] : [];
-        
+
+        if (!FetchGate::enter('office365')) {
+            return $existingBuilds;
+        }
+        $fetched = false;
         try {
             // Download and extract CAB file
             $newBuilds = $this->fetchAndExtractCabData();
@@ -71,10 +75,13 @@ class Office365
                 // Merge new builds with existing historical data
                 $allBuilds = $this->mergeBuildsWithHistory($existingBuilds, $newBuilds);
                 $this->saveCacheData($allBuilds);
+                $fetched = true;
                 return $allBuilds;
             }
         } catch (\Exception $e) {
             error_log("Office365 service error: " . $e->getMessage());
+        } finally {
+            FetchGate::leave('office365', $fetched);
         }
         
         // Return cached data if available, even if expired
@@ -297,7 +304,11 @@ class Office365
             // Look for the XML file in extracted files
             foreach ($extractedFiles as $file) {
                 if (basename($file) === 'ReleaseHistory.xml') {
-                    // Copy to expected location
+                    // Already where the caller reads it: copy() onto the same file returns false,
+                    // which reported a good extraction as a failed one.
+                    if (realpath($file) === realpath($xmlFile)) {
+                        return true;
+                    }
                     return copy($file, $xmlFile);
                 }
             }

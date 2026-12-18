@@ -11,6 +11,8 @@ class EdgeUpdates
     private $cacheTTL = 3600; // 1 hour cache
     /** How far back merged release history is allowed to grow. */
     private $historyRetentionDays = 550;
+    /** The list this request already resolved: one page render asks once per channel. */
+    private $resolved = null;
     
     public function __construct()
     {
@@ -19,11 +21,24 @@ class EdgeUpdates
     
     public function getLatestBuilds($view = 'both')
     {
+        if ($this->resolved === null) {
+            $this->resolved = $this->loadLatestBuilds();
+        }
+        return $this->resolved;
+    }
+
+    private function loadLatestBuilds()
+    {
         $cacheData = $this->getCachedData();
         
         if ($cacheData && (time() - ($cacheData['timestamp'] ?? 0) <= $this->cacheTTL)) {
             return $cacheData['data'] ?? [];
         }
+
+        if (!FetchGate::enter('edge')) {
+            return is_array($cacheData) ? ($cacheData['data'] ?? []) : [];
+        }
+        $fetched = false;
 
         // Get existing cached data to preserve historical entries
         // Even if cache is expired, we want to preserve the historical data
@@ -100,6 +115,7 @@ class EdgeUpdates
 
             $allProducts = array_values($productMap);
             $this->saveCacheData($allProducts);
+            $fetched = true;
 
             return $allProducts;
         } catch (\Exception $e) {
@@ -108,6 +124,8 @@ class EdgeUpdates
                 return $cacheData['data'] ?? [];
             }
             return [];
+        } finally {
+            FetchGate::leave('edge', $fetched);
         }
     }
     

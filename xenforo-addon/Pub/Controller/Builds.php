@@ -27,7 +27,9 @@ class Builds extends AbstractController
      */
     public function actionIndex(ParameterBag $params)
     {
-        $section = $params->section ?: null;
+        // Not "?:" - that reads the section "0" as no section and rendered the landing page at /builds/0/.
+        $section = (string) ($params->section ?? '');
+        $section = $section === '' ? null : $section;
         $ref = trim((string) ($params->ref ?? ''), '/');
 
         if ($section !== null && preg_match('/^kb(\d{6,7})$/i', $section, $m))

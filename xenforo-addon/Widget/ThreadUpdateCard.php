@@ -82,8 +82,10 @@ class ThreadUpdateCard
 		}
 
 		// A reply can add a build reference, so the key follows last_post_date
-		// the way the supplements renderer does.
-		$cacheKey = 'wf_bl:card:' . $threadId . ':' . (int) $thread->last_post_date;
+		// the way the supplements renderer does. reply_count moves when a post
+		// that is not the last one is deleted or unapproved, which must drop its
+		// KB and CVE chips at once.
+		$cacheKey = 'wf_bl:card:' . $threadId . ':' . (int) $thread->last_post_date . ':' . (int) $thread->reply_count;
 		$redis = self::redis();
 		if ($redis)
 		{
