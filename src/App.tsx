@@ -41,6 +41,7 @@ import {
   serializeUrlFilters,
   SHARED_URL_PARAMS,
   type DownloadFilter,
+  URL_FILTER_DEFAULTS,
 } from './utils/urlState';
 import { buildsQueryDefaults, isWindowsTab, useBuilds } from './hooks/useBuilds';
 
@@ -99,6 +100,17 @@ type ViewMode = (typeof VIEW_OPTIONS)[number]['id'];
 const PANEL = 'rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900';
 
 const canonicalPath = (path: string) => path.replace(/\/+$/, '') + '/';
+/** The product a section URL names, or null for the bare landing page. */
+const tabFromPath = (path: string): TabType | null => {
+  const section = /^\/builds\/(windows11|windows10|windowsserver|edge|office365)(?:\/|$)/i.exec(path)?.[1]?.toLowerCase();
+  if (!section) return null;
+  return section === 'windowsserver' ? 'windowsServer' : (section as TabType);
+};
+const YEAR_OPTION_COUNT = 5;
+const yearOptions = (currentYear: number) =>
+  [ALL_DATES, ...Array.from({ length: YEAR_OPTION_COUNT }, (_, i) => (currentYear - i).toString())];
+/** A ?year= the select cannot show would filter the list with no visible control to clear it. */
+const offeredYear = (year: string) => (yearOptions(new Date().getFullYear()).includes(year) ? year : ALL_DATES);
 const tagFromPath = (path: string) =>
   /^\/builds\/(?:windows11|windows10|windowsserver)\/(\d{2}h\d|\d{4})\/?$/i.exec(path)?.[1]?.toUpperCase() ?? null;
 
@@ -151,7 +163,7 @@ function AppContent() {
   const [filters, setFilters] = useState<FilterOptions>(() => ({
     selectedMonth: initialUrl.month,
     // A rolling window ignores the year outright — mirror the select's rule.
-    selectedYear: isRollingMonth(initialUrl.month) ? ALL_DATES : initialUrl.year,
+    selectedYear: isRollingMonth(initialUrl.month) ? ALL_DATES : offeredYear(initialUrl.year),
     selectedArch: initialUrl.arch,
     excludeInsider: initialUrl.insider,
     sortBy: getSortBy(initialUrl.sortBy, activeTab),
@@ -346,7 +358,7 @@ function AppContent() {
       setFilters((current) => ({
         ...current,
         selectedMonth: parsed.month,
-        selectedYear: isRollingMonth(parsed.month) ? ALL_DATES : parsed.year,
+        selectedYear: isRollingMonth(parsed.month) ? ALL_DATES : offeredYear(parsed.year),
         selectedArch: parsed.arch,
         excludeInsider: parsed.insider,
         sortBy: parsed.sortBy,
@@ -360,7 +372,10 @@ function AppContent() {
       setViewMode(parsed.viewMode);
       setKind(isUpdateKind(parsed.kind) ? parsed.kind : null);
 
-      setActiveTab(event.state?.tab ?? getInitialTab());
+      // An in-page link (#wf-channels-heading) makes a history entry with no
+      // state. The mount point's data-section still names the section the page
+      // was loaded on, so the URL decides before it does.
+      setActiveTab(event.state?.tab ?? tabFromPath(window.location.pathname) ?? getInitialTab());
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -376,7 +391,11 @@ function AppContent() {
       month: filters.selectedMonth,
       year: filters.selectedYear,
       insider: filters.excludeInsider,
-      sortBy: filters.sortBy,
+      // The default sort is spelled differently per product (build-desc is
+      // version-desc on Edge); neither spelling of it belongs in the URL.
+      sortBy: getSortBy(filters.sortBy, activeTab) === getSortBy(URL_FILTER_DEFAULTS.sortBy, activeTab)
+        ? URL_FILTER_DEFAULTS.sortBy
+        : filters.sortBy,
       buildType: isWindowsTab(activeTab) ? filters.buildType : undefined,
       kind: kind ?? undefined,
       officeChannel: activeTab === 'office365' ? (filters.officeChannel ?? undefined) : undefined,
@@ -387,7 +406,7 @@ function AppContent() {
       searchQuery: routeTag && searchQuery.trim().toUpperCase() === routeTag.toUpperCase() ? '' : searchQuery,
       viewMode,
     });
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs}`);
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs}${window.location.hash}`);
   }, [activeTab, filters, platformFilter, downloadFilter, searchQuery, viewMode, routeTag, kind]);
 
   const isEdgeTab = activeTab === 'edge';
@@ -494,7 +513,7 @@ function AppContent() {
   const platforms = ['Windows', 'MacOS', 'Linux', 'Android', 'iOS'];
   const downloadFilters = ['All', 'Download Available', 'No Downloads'];
   const [currentYear] = useState(() => new Date().getFullYear());
-  const years = [ALL_DATES, ...Array.from({ length: 5 }, (_, i) => (currentYear - i).toString())];
+  const years = yearOptions(currentYear);
 
   const sortOptions = isEdgeTab
     ? [

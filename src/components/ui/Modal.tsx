@@ -106,6 +106,30 @@ export const Modal: React.FC<ModalProps> = ({
     }
   }, [onClose]);
 
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  // When the focused control unmounts (Retry is replaced by a skeleton) focus
+  // falls to <body>, outside the dialog's own key handler: Escape stopped
+  // closing it and Tab walked the forum chrome behind the backdrop.
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleOutsideKey = (event: KeyboardEvent) => {
+      const dialog = dialogRef.current;
+      if (!dialog || dialog.contains(document.activeElement)) return;
+      if (event.key === 'Escape') {
+        onCloseRef.current();
+      } else if (event.key === 'Tab') {
+        event.preventDefault();
+        dialog.focus();
+      }
+    };
+    document.addEventListener('keydown', handleOutsideKey);
+    return () => document.removeEventListener('keydown', handleOutsideKey);
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
 

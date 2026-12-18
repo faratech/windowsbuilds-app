@@ -451,9 +451,11 @@ class Builds extends AbstractController
 
     protected function renderBuildsPage($section = 'windows11', $isBareLanding = false, ?string $tag = null)
     {
-        // Get React asset files. NOTE: these two lines are rewritten by
-        // /web/windowsbuilds_app/update-controller.sh via sed after every SPA
-        // deploy — keep the exact `'css' => '/js/WindowsBuilds/index-CDkZA9b3.css'` shape.
+        // Get React asset files. NOTE: the three array entries below are rewritten
+        // by /web/windowsbuilds_app/update-controller.sh via sed after every SPA
+        // deploy: keep each as KEY => PATH in single quotes on its own line. This
+        // comment must not spell an entry out, or the scripts that read the
+        // active paths (first match wins) and check the rewrite would match it.
         $assets = [
             'css' => '/js/WindowsBuilds/index-CDkZA9b3.css',
             'js' => '/js/WindowsBuilds/index-Cy7pUGSN.js',

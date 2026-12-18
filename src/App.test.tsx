@@ -227,6 +227,42 @@ describe('tab navigation', () => {
     }
   });
 
+  it('follows the URL, not the mount point, on a history entry with no state', async () => {
+    const container = document.createElement('div');
+    container.id = 'windows-builds-root';
+    container.dataset.section = 'windows11';
+    document.body.appendChild(container);
+    try {
+      render(<App />, { container });
+      await buildCount(3);
+      // An in-page link (#wf-channels-heading) leaves an entry like this one.
+      window.history.pushState(null, '', '/builds/edge/#wf-channels-heading');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+      await waitFor(() =>
+        expect(screen.getByRole('tab', { name: /Microsoft Edge/ })).toHaveAttribute('aria-selected', 'true'));
+      expect(window.location.hash).toBe('#wf-channels-heading');
+    } finally {
+      container.remove();
+    }
+  });
+
+  it('does not add the default sort to the URL when landing on Edge', async () => {
+    window.history.replaceState({}, '', '/builds/edge/');
+    render(<App />);
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: /Microsoft Edge/ })).toHaveAttribute('aria-selected', 'true'));
+    await waitFor(() => expect(apiService.fetchEdgeBuilds).toHaveBeenCalled());
+    expect(window.location.search).toBe('');
+  });
+
+  it('drops a ?year= the year select does not offer', async () => {
+    window.history.replaceState({}, '', '/builds/windows11/?month=All&year=2001');
+    render(<App />);
+    await buildCount(3);
+    expect(screen.getByLabelText('Filter by year')).toHaveValue('All');
+    expect(window.location.search).toBe('?month=All');
+  });
+
   it('exposes one selected tab and its associated panel', async () => {
     render(<App />);
     await buildCount(3);

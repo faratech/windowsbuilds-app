@@ -56,6 +56,9 @@ export const BuildListItem: React.FC<BuildListItemProps> = ({ build, onClick }) 
       tabIndex={onClick ? 0 : undefined}
       aria-label={onClick ? `View details for ${title}` : undefined}
       onKeyDown={onClick ? (e) => {
+        // Enter on the title link or a button inside the row bubbles here;
+        // opening the dialog would cancel that control.
+        if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           onClick();

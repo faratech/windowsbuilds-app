@@ -150,4 +150,23 @@ describe('Modal scroll handling', () => {
     await openModal(user);
     expect(scrollTo).not.toHaveBeenCalled();
   });
+
+  it('still closes on Escape after focus has fallen out of the dialog', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Harness onClose={onClose} />);
+    await openModal(user);
+
+    // What happens when the focused control unmounts (Retry -> skeleton).
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.body).toHaveFocus();
+
+    await user.keyboard('{Tab}');
+    expect(screen.getByRole('dialog')).toHaveFocus();
+
+    (document.activeElement as HTMLElement | null)?.blur();
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
 });

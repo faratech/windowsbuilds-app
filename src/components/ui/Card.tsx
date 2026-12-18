@@ -60,6 +60,9 @@ export const Card: React.FC<CardProps> = ({
       tabIndex={tabIndex ?? (clickable ? 0 : undefined)}
       onKeyDown={(e) => {
         onKeyDown?.(e as never);
+        // Only keys pressed on the card itself: Enter on a link or button inside
+        // it bubbles here, and activating the card cancelled that control.
+        if (e.target !== e.currentTarget) return;
         if (clickable && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           (onClick as unknown as () => void)();
