@@ -8,6 +8,7 @@ import { Skeleton } from './ui/Skeleton';
 import { apiService } from '../services/api';
 import { kindMeta, statusMeta } from '../config/releaseChannels';
 import { isWindowsBuild, isEdgeBuild, isOfficeBuild, type BuildRecord } from '../utils/typeGuards';
+import { summaryIdentity } from '../utils/summaryIdentity';
 import { buildDateValue, buildProduct } from '../utils/buildRecord';
 import { formatBuildDate, LONG_DATE } from '../utils/dates';
 import { downloadTarget, openExternal, OFFICE_DOWNLOAD_CENTER } from '../utils/downloads';
@@ -18,24 +19,6 @@ interface BuildDetailsModalProps {
   build: BuildRecord;
   isOpen: boolean;
   onClose: () => void;
-}
-
-/** Stable identity used as the summary cache key on the backend. */
-function summaryIdentity(build: BuildRecord): { uuid: string; title: string } | null {
-  if (isWindowsBuild(build)) {
-    return { uuid: build.uuid, title: build.title || 'Windows Build' };
-  }
-  if (isEdgeBuild(build)) {
-    const uuid = build.ReleaseId
-      ? String(build.ReleaseId)
-      : `${build.Product}_${build.Platform}_${build.Architecture}_${build.Version}`;
-    return { uuid, title: `Microsoft Edge ${build.Product || ''} ${build.Version || ''}`.trim() };
-  }
-  if (isOfficeBuild(build)) {
-    const uuid = `${build.channel.replace(/\s+/g, '_')}_${build.build || ''}`;
-    return { uuid, title: build.title || build.name || 'Office 365 Build' };
-  }
-  return null;
 }
 
 export const BuildDetailsModal: React.FC<BuildDetailsModalProps> = ({ build, isOpen, onClose }) => {
