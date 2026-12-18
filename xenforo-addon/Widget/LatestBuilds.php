@@ -87,7 +87,7 @@ class LatestBuilds
             $response = $client->get($apiUrl);
             $responseBody = $response->getBody()->getContents();
             $decodedResponse = json_decode($responseBody, true);
-            if (!is_array($decodedResponse)) {
+            if (!is_array($decodedResponse) || !self::isUsableBuildList($decodedResponse)) {
                 return null;
             }
             $timestamp = $decodedResponse['timestamp'] ?? time();
@@ -114,6 +114,29 @@ class LatestBuilds
                 } catch (\Throwable $ignored) {}
             }
         }
+    }
+
+    /**
+     * True when a UUP Dump answer holds real builds. The API has answered 200 with every record a
+     * placeholder (title/build/arch "UNKNOWN", created null: 2026-12-18); caching that answer replaced the
+     * good list with nothing. An answer where fewer than half the records are usable is a failed fetch.
+     */
+    public static function isUsableBuildList(array $decoded): bool
+    {
+        $records = $decoded['response']['builds'] ?? null;
+        if (!is_array($records) || !$records) {
+            return false;
+        }
+        $usable = 0;
+        foreach ($records as $record) {
+            if (is_array($record)
+                && is_string($record['title'] ?? null) && $record['title'] !== '' && $record['title'] !== 'UNKNOWN'
+                && is_numeric($record['created'] ?? null) && $record['created'] > 0
+            ) {
+                $usable++;
+            }
+        }
+        return $usable * 2 >= count($records);
     }
 
     /**

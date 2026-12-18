@@ -183,6 +183,12 @@ class Sitemap extends AbstractService
 
         $xml = $this->generateSitemapXml();
 
+        // The build list can be unusable for a day (uupdump outage, 2026-12-18). A sitemap with the section and
+        // line pages only would then replace one with thousands of permalinks, so the published file is kept.
+        if (!self::worthReplacing($xml, is_file($filepath) ? (string) @file_get_contents($filepath) : '')) {
+            return false;
+        }
+
         // tmp+rename: a crawler fetching mid-write must never see a truncated
         // sitemap.
         $tmp = $filepath . '.' . getmypid() . '.tmp';
@@ -190,5 +196,14 @@ class Sitemap extends AbstractService
             return false;
         }
         return rename($tmp, $filepath);
+    }
+
+    /**
+     * False when the new sitemap has no build permalink and the published one has some.
+     */
+    public static function worthReplacing(string $newXml, string $currentXml): bool
+    {
+        $permalinks = static fn(string $xml): int => (int) preg_match_all('~<loc>[^<]*/builds/[a-z0-9]+/\d{4,5}\.\d{1,6}/</loc>~', $xml);
+        return $permalinks($newXml) > 0 || $permalinks($currentXml) === 0;
     }
 }

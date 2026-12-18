@@ -73,6 +73,21 @@ namespace {
     if ($fetch->invoke(null) !== null) { $fail('a non-JSON answer must return null'); }
     if (in_array('del', $ops($redis), true) || ($redis->keys[$key] ?? null) !== 60) { $fail('a non-JSON answer must keep the lock for 60 s'); }
 
+    // 3b. Valid JSON whose builds are all placeholders is a failed fetch: nothing is written (a write would
+    //     have replaced the real cache file, so reaching the end of this case without one is the assertion).
+    $placeholder = ['title' => 'UNKNOWN', 'build' => 'UNKNOWN', 'arch' => 'UNKNOWN', 'created' => null, 'uuid' => 'x'];
+    $real = ['title' => 'Windows 11, version 25H2 (26200.7462) amd64', 'build' => '26200.7462', 'arch' => 'amd64', 'created' => 1765000000, 'uuid' => 'y'];
+    $usable = [\WindowsBuilds\Widget\LatestBuilds::class, 'isUsableBuildList'];
+    if ($usable(['response' => ['builds' => array_fill(0, 50, $placeholder)]])) { $fail('an all-placeholder list is not usable'); }
+    if ($usable(['response' => ['builds' => []]]) || $usable(['error' => 'x'])) { $fail('an empty or missing list is not usable'); }
+    if (!$usable(['response' => ['builds' => [$real, $real, $placeholder]]])) { $fail('a list that is mostly real builds is usable'); }
+    if (!$usable(['response' => ['builds' => ['k' => $real]]])) { $fail('a keyed list of real builds is usable'); }
+    $redis = \WindowsForum\SharedRedis::$redis = new Redis;
+    \GuzzleHttp\Client::$next = json_encode(['response' => ['builds' => array_fill(0, 50, $placeholder)]]);
+    if ($fetch->invoke(null) !== null) { $fail('an all-placeholder answer must return null'); }
+    if (in_array('del', $ops($redis), true) || ($redis->keys[$key] ?? null) !== 60) { $fail('an all-placeholder answer must keep the lock for 60 s'); }
+    if (!preg_match('/!self::isUsableBuildList\(\$decodedResponse\)\) \{\s*return null;\s*\}.*writeJsonFileAtomic/s', (string) file_get_contents(dirname(__DIR__) . '/xenforo-addon/Widget/LatestBuilds.php'))) { $fail('the usability check must come before the cache write'); }
+
     // 4. A successful fetch still releases the lock (checked in the source: running it would write the cache file).
     $source = (string) file_get_contents(dirname(__DIR__) . '/xenforo-addon/Widget/LatestBuilds.php');
     $body = substr($source, (int) strpos($source, 'private static function fetchLatestData'), 2600);
