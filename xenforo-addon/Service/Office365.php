@@ -61,14 +61,7 @@ class Office365
         
         // Get existing cached data to preserve historical entries
         // Even if cache is expired, we want to preserve the historical data
-        $existingBuilds = [];
-        if ($cacheData && isset($cacheData['data'])) {
-            foreach ($cacheData['data'] as $build) {
-                // Create a unique key based on build identifiers
-                $key = $this->getBuildKey($build);
-                $existingBuilds[$key] = $build;
-            }
-        }
+        $existingBuilds = ($cacheData && is_array($cacheData['data'] ?? null)) ? $cacheData['data'] : [];
         
         try {
             // Download and extract CAB file
@@ -328,14 +321,13 @@ class Office365
     
     private function getBuildKey($build)
     {
-        // Create unique key for each build to prevent duplicates
-        // Use build number, version, channel, and pub_time for uniqueness
-        return md5(
-            ($build['build_number'] ?? '') . 
-            ($build['version'] ?? '') . 
-            ($build['channel_name'] ?? '') . 
-            ($build['pub_time'] ?? '')
-        );
+        // Build + channel identifies a release in both record shapes: PHP's
+        // (build_number, channel_name, pub_time) and the Python backend's lean
+        // one (build, channel, releaseDate). Both carry the display `channel`.
+        return md5(strtolower(
+            ($build['build_number'] ?? $build['build'] ?? '') . '|' .
+            ($build['channel'] ?? $build['channel_name'] ?? '')
+        ));
     }
     
     /**
@@ -362,8 +354,16 @@ class Office365
 
     private function mergeBuildsWithHistory($existingBuilds, $newBuilds)
     {
-        // Start with existing historical data
-        $buildMap = $existingBuilds;
+        // Start with existing historical data, re-keyed so a lean Python row
+        // never sits next to (or replaces) the full PHP row for the same build.
+        $buildMap = [];
+        foreach ($existingBuilds as $build) {
+            $key = $this->getBuildKey($build);
+            if (isset($buildMap[$key]) && empty($build['build_number']) && !empty($buildMap[$key]['build_number'])) {
+                continue;
+            }
+            $buildMap[$key] = $build;
+        }
 
         // Add new builds (will overwrite existing if same key)
         foreach ($newBuilds as $newBuild) {

@@ -404,10 +404,14 @@ class ThreadUpdateCard
 
 	private static function cves(int $threadId): array
 	{
+		// Same post join as build(): a deleted, moderated or moved post's refs
+		// are never pruned by the indexer.
 		$rows = \XF::db()->fetchAllColumn(
-			"SELECT DISTINCT value FROM wf_content_build_ref
-			 WHERE thread_id = ? AND kind = 'cve' AND tier = 'exact'
-			 ORDER BY value DESC
+			"SELECT DISTINCT r.value FROM wf_content_build_ref AS r
+			 INNER JOIN xf_post AS p
+				ON (p.post_id = r.post_id AND p.thread_id = r.thread_id AND p.message_state = 'visible')
+			 WHERE r.thread_id = ? AND r.kind = 'cve' AND r.tier = 'exact'
+			 ORDER BY r.value DESC
 			 LIMIT " . (self::MAX_CVES + 1),
 			[$threadId]
 		);
