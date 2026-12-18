@@ -332,6 +332,32 @@ describe('tab navigation', () => {
   });
 });
 
+describe('build summaries', () => {
+  const summary =
+    'Build 26120.1 is a **Beta** build that fixes `winget`. ([learn.microsoft.com](https://learn.microsoft.com/notes?utm_source=openai))';
+
+  it('shows formatted text, not Markdown syntax, on the card and in the modal', async () => {
+    vi.mocked(apiService.fetchWindowsBuilds).mockResolvedValue([{ ...windowsBuilds[0], summary }]);
+    const user = userEvent.setup();
+    render(<App />);
+    await buildCount(1);
+    await user.click(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Grid' }));
+
+    // The card preview is plain text with the citation dropped.
+    expect(screen.getByText('Build 26120.1 is a Beta build that fixes winget.')).toBeInTheDocument();
+
+    await user.click((await screen.findAllByRole('button', { name: /View details for/i }))[0]);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).not.toHaveTextContent(/\*\*|`|\]\(/);
+    expect(within(dialog).getByText('Beta', { selector: 'strong' })).toBeInTheDocument();
+    expect(within(dialog).getByText('winget', { selector: 'code' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'learn.microsoft.com' })).toHaveAttribute(
+      'href',
+      'https://learn.microsoft.com/notes',
+    );
+  });
+});
+
 describe('office downloads', () => {
   it('offers one Download Center link and no per-build download buttons', async () => {
     const user = userEvent.setup();

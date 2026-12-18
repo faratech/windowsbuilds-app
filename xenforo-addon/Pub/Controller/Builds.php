@@ -351,33 +351,77 @@ class Builds extends AbstractController
     public const DETAIL_API_PUBLIC = 'https://search.windowsforum.com/api/builds';
 
     /**
-     * Model summaries arrive as plain text with markdown links and bold
-     * markers. Escape everything first, then turn [text](https://...) into
-     * anchors and blank lines into paragraphs - never the other way round.
+     * code | bold | link. Mirrored in the windowsbuilds_build template's inline
+     * script and in the tracker app's src/utils/markdown.ts - change all three together.
+     */
+    protected const SUMMARY_INLINE = '/`([^`\n]+)`|\*\*(?=\S)(.+?)\*\*|\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]+)\)/s';
+
+    /**
+     * Model summaries arrive as plain text with a little inline markdown:
+     * **bold**, `code` and [text](https://...) links. Each piece is escaped as
+     * it is emitted, so the only markup in the result is what this writes.
      */
     public static function summaryToHtml(string $summary): string
     {
-        $text = str_replace('**', '', trim($summary));
-        $paras = preg_split('/\n\s*\n/', $text) ?: [];
+        $paras = preg_split('/\n\s*\n/', trim($summary)) ?: [];
         $out = [];
         foreach ($paras as $para)
         {
-            $para = trim($para);
-            if ($para === '')
+            $html = trim(self::summaryInlineToHtml(trim($para)));
+            if ($html !== '')
             {
-                continue;
+                $out[] = '<p>' . nl2br($html) . '</p>';
             }
-            $escaped = htmlspecialchars($para, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            $escaped = preg_replace_callback(
-                '/\[([^\]]{1,200})\]\((https?:\/\/[^\s)]+)\)/',
-                fn ($m) => '<a href="' . $m[2] . '" rel="nofollow noopener" target="_blank">' . $m[1] . '</a>',
-                $escaped
-            );
-            // Bare "(https://...)" leftovers and "utm_source=openai" tails read as noise.
-            $escaped = preg_replace('/\s*\((?:<a [^>]*>)?https?:\/\/[^\s)]*(?:<\/a>)?\)/', '', $escaped);
-            $out[] = '<p>' . nl2br($escaped) . '</p>';
         }
         return implode('', $out);
+    }
+
+    protected static function summaryInlineToHtml(string $text): string
+    {
+        $flags = PREG_SET_ORDER | PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL;
+        if (!preg_match_all(self::SUMMARY_INLINE, $text, $matches, $flags))
+        {
+            return self::summaryTextToHtml($text);
+        }
+        $out = '';
+        $pos = 0;
+        foreach ($matches as $m)
+        {
+            $out .= self::summaryTextToHtml(substr($text, $pos, $m[0][1] - $pos));
+            if ($m[1][0] !== null)
+            {
+                $out .= '<code>' . self::summaryEscape($m[1][0]) . '</code>';
+            }
+            else if ($m[2][0] !== null)
+            {
+                $out .= '<strong>' . self::summaryInlineToHtml($m[2][0]) . '</strong>';
+            }
+            else
+            {
+                // "utm_source=openai" is the model's own tag on every link it cites.
+                $url = preg_replace_callback(
+                    '/([?&])utm_source=openai(?:&|(?=#)|$)/',
+                    fn ($u) => str_ends_with($u[0], '&') ? $u[1] : '',
+                    $m[4][0]
+                );
+                $out .= '<a href="' . self::summaryEscape($url) . '" rel="nofollow noopener" target="_blank">'
+                    . self::summaryEscape(str_replace(['**', '`'], '', $m[3][0])) . '</a>';
+            }
+            $pos = $m[0][1] + strlen($m[0][0]);
+        }
+        return $out . self::summaryTextToHtml(substr($text, $pos));
+    }
+
+    /** Text between the inline pieces: no bare "(https://...)" leftovers, no unpaired markers. */
+    protected static function summaryTextToHtml(string $text): string
+    {
+        $text = preg_replace('/\s*\(https?:\/\/[^\s)]*\)/', '', $text) ?? $text;
+        return self::summaryEscape(str_replace(['**', '`'], '', $text));
+    }
+
+    protected static function summaryEscape(string $text): string
+    {
+        return htmlspecialchars($text, ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     public static function channelLabel(string $buildType): string

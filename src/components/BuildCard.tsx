@@ -9,6 +9,7 @@ import { buildDateValue, buildProduct } from '../utils/buildRecord';
 import { formatBuildDate, SHORT_DATE } from '../utils/dates';
 import { downloadTarget, openExternal } from '../utils/downloads';
 import { buildPermalink } from '../utils/permalink';
+import { summaryPlainText } from '../utils/markdown';
 
 interface BuildCardProps {
   build: BuildRecord;
@@ -69,7 +70,9 @@ export const BuildCard: React.FC<BuildCardProps> = ({ build, onClick }) => {
     return undefined;
   };
 
-  const summary = getSummary();
+  // Plain text: the card is one click target and the preview is clamped, so
+  // the modal and the build page are where the formatting and links live.
+  const summary = summaryPlainText(getSummary() ?? '');
 
   // `delay: index * 0.1` staggered every card in the list, so with 83 Windows
   // builds the last one faded in 8.3 seconds after paint. Animate them together.

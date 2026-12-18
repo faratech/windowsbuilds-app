@@ -5,6 +5,7 @@ import { Button } from './ui/Button';
 import { Badge, BuildTypeBadge, ChannelBadge } from './ui/Badge';
 import { Card } from './ui/Card';
 import { Skeleton } from './ui/Skeleton';
+import { Markdown } from './ui/Markdown';
 import { apiService } from '../services/api';
 import { kindMeta, statusMeta } from '../config/releaseChannels';
 import { isWindowsBuild, isEdgeBuild, isOfficeBuild, type BuildRecord } from '../utils/typeGuards';
@@ -166,9 +167,12 @@ export const BuildDetailsModal: React.FC<BuildDetailsModalProps> = ({ build, isO
                   </Button>
                 </div>
               ) : (
-                <p className="text-gray-700 dark:text-gray-300">
-                  {summary || (isWindowsBuild(build) ? build.summary : '') || 'No summary available for this build.'}
-                </p>
+                // "summary" already prefers the inline Windows summary.
+                summary ? (
+                  <Markdown text={summary} className="text-gray-700 dark:text-gray-300" />
+                ) : (
+                  <p className="text-gray-700 dark:text-gray-300">No summary available for this build.</p>
+                )
               )}
             </Card>
           </div>

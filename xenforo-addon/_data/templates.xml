@@ -531,24 +531,40 @@
             .then(function (d) {
                 if (!d || typeof d.summary !== 'string' || !d.summary) throw new Error('no summary');
                 var frag = document.createDocumentFragment();
-                var linkRe = /\[([^\]]{1,200})\]\((https?:\/\/[^\s)]+)\)/g;
-                d.summary.split(/\n\s*\n/).forEach(function (para) {
-                    // Bare "(https://...)" leftovers are noise, but they are removed from the text between
-                    // links: removing them first took the target off every "[label](url)".
-                    var bare = function (s) { return s.replace(/\s*\(https?:\/\/[^\s)]*\)/g, ''); };
-                    var text = para.replace(/\*\*/g, '').trim();
-                    if (!bare(text).trim()) return;
-                    var p = document.createElement('p');
-                    var last = 0, m;
-                    while ((m = linkRe.exec(text)) !== null) {
-                        p.appendChild(document.createTextNode(bare(text.slice(last, m.index))));
-                        var a = document.createElement('a');
-                        a.href = m[2]; a.rel = 'nofollow noopener'; a.target = '_blank'; a.textContent = m[1];
-                        p.appendChild(a);
+                // code | bold | link: the same grammar as Builds::summaryToHtml().
+                var inlineRe = /`([^`\n]+)`|\*\*(?=\S)([\s\S]+?)\*\*|\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]+)\)/g;
+                // Bare "(https://...)" leftovers and unpaired markers are noise. They are removed only
+                // from the text between pieces: removing them first took the target off every "[label](url)".
+                var plain = function (s) { return s.replace(/\s*\(https?:\/\/[^\s)]*\)/g, '').replace(/\*\*|`/g, ''); };
+                var cleanUrl = function (u) {
+                    return u.replace(/([?&])utm_source=openai(?:&|(?=#)|$)/, function (all, lead) {
+                        return all.charAt(all.length - 1) === '&' ? lead : '';
+                    });
+                };
+                var fill = function (parent, text) {
+                    var re = new RegExp(inlineRe.source, 'g'), last = 0, m, node;
+                    while ((m = re.exec(text)) !== null) {
+                        parent.appendChild(document.createTextNode(plain(text.slice(last, m.index))));
+                        if (m[1] !== undefined) {
+                            node = document.createElement('code');
+                            node.textContent = m[1];
+                        } else if (m[2] !== undefined) {
+                            node = document.createElement('strong');
+                            fill(node, m[2]);
+                        } else {
+                            node = document.createElement('a');
+                            node.href = cleanUrl(m[4]); node.rel = 'nofollow noopener'; node.target = '_blank';
+                            node.textContent = plain(m[3]);
+                        }
+                        parent.appendChild(node);
                         last = m.index + m[0].length;
                     }
-                    p.appendChild(document.createTextNode(bare(text.slice(last))));
-                    frag.appendChild(p);
+                    parent.appendChild(document.createTextNode(plain(text.slice(last))));
+                };
+                d.summary.split(/\n\s*\n/).forEach(function (para) {
+                    var p = document.createElement('p');
+                    fill(p, para.trim());
+                    if (p.textContent.trim()) frag.appendChild(p);
                 });
                 if (pending) pending.remove();
                 el.insertBefore(frag, el.firstChild);
@@ -802,6 +818,7 @@
 
 .wbb-summary p { margin: 0 0 .75em; }
 .wbb-summary p:last-of-type { margin-bottom: 0; }
+.wbb-summary code { padding: 0 .25em; border-radius: 3px; background: rgba(127, 127, 127, .16); font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; font-size: .9em; }
 
 @media print
 {
