@@ -72,6 +72,16 @@ describe('groupReleases', () => {
     expect(preview[0].detail).toBe('Emoji 17.0 and fixes.');
   });
 
+  it('gives the timeline a plain-text detail, not the summary Markdown', () => {
+    const [day] = groupReleases([
+      win('md', 'Preview Update for Windows 11 (26200.9550)', '26200.9550', sep22, {
+        kind: 'cumulative',
+        summary: 'A **Release** build that fixes `winget`. ([learn.microsoft.com](https://learn.microsoft.com/x?utm_source=openai))',
+      }),
+    ]);
+    expect(day.groups[0].detail).toBe('A Release build that fixes winget.');
+  });
+
   it('collapses duplicate feed entries of the same setup update', () => {
     const setup = days[0].groups.filter((g) => g.kind === 'setup');
     expect(setup).toHaveLength(1);

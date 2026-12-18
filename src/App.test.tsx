@@ -341,10 +341,19 @@ describe('build summaries', () => {
     const user = userEvent.setup();
     render(<App />);
     await buildCount(1);
-    await user.click(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Grid' }));
 
-    // The card preview is plain text with the citation dropped.
-    expect(screen.getByText('Build 26120.1 is a Beta build that fixes winget.')).toBeInTheDocument();
+    // Every view's preview is plain text with the citation dropped: the
+    // default timeline, then the grid cards. (List rows show no summary.)
+    const preview = 'Build 26120.1 is a Beta build that fixes winget.';
+    const root = document.body;
+    expect(screen.getByText(preview)).toBeInTheDocument();
+    expect(root).not.toHaveTextContent(/\*\*|\]\(/);
+    for (const view of ['Grid', 'List']) {
+      await user.click(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: view }));
+      expect(root).not.toHaveTextContent(/\*\*|\]\(/);
+      if (view === 'Grid') expect(screen.getByText(preview)).toBeInTheDocument();
+    }
+    await user.click(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Grid' }));
 
     await user.click((await screen.findAllByRole('button', { name: /View details for/i }))[0]);
     const dialog = await screen.findByRole('dialog');

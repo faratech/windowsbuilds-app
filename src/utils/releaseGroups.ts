@@ -16,6 +16,7 @@ import { buildTimestamp } from './dates';
 
 import { buildNumberOf, buildPermalink, versionTag, windowsFamily } from './permalink';
 import { channelMeta } from '../config/releaseChannels';
+import { summaryPlainText } from './markdown';
 
 const releaseTime = (build: BuildRecord) => buildTimestamp(buildDateValue(build));
 
@@ -271,7 +272,8 @@ function windowsGroups(builds: BuildRecord[], day: string): ReleaseGroup[] {
       key: `${day}:${key}`,
       kind,
       title,
-      detail: summary,
+      // One clamped line in the timeline: plain text, like the card preview.
+      detail: summary ? summaryPlainText(summary) || null : null,
       kb,
       time: Math.max(...members.map(releaseTime)),
       items,
