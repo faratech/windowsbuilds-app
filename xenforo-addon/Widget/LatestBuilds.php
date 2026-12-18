@@ -15,6 +15,9 @@ use WindowsBuilds\Service\ReleaseClassifier;
  */
 class LatestBuilds
 {
+    /** Seconds before another request may retry the upstream list after a failed fetch. */
+    private const FETCH_RETRY_AFTER = 60;
+
     public static function getRedis(): ?\Redis
     {
         return \WindowsForum\SharedRedis::raw();
@@ -77,6 +80,7 @@ class LatestBuilds
             return null;
         }
 
+        $fetched = false;
         try {
             // Bounded timeouts: a bare Client() inherits curl's ~300s stall.
             $client = new Client(['timeout' => 15, 'connect_timeout' => 5]);
@@ -92,12 +96,22 @@ class LatestBuilds
                 'response'  => $decodedResponse
             ];
             self::writeJsonFileAtomic($cacheFile, $cacheData);
+            $fetched = true;
             return $cacheData['response'];
         } catch (\Exception $e) {
             return null;
         } finally {
             if ($redis) {
-                try { $redis->del($lockKey); } catch (\Throwable $ignored) {}
+                try {
+                    // A failed fetch keeps the lock for a minute. Releasing it at once meant that, with the
+                    // upstream down, every uncached render waited out the 15 s timeout before falling back to
+                    // the stale copy (uupdump outage, 2026-12-18).
+                    if ($fetched) {
+                        $redis->del($lockKey);
+                    } else {
+                        $redis->expire($lockKey, self::FETCH_RETRY_AFTER);
+                    }
+                } catch (\Throwable $ignored) {}
             }
         }
     }
