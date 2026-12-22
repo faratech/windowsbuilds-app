@@ -18,6 +18,9 @@ class LatestBuilds
     /** Seconds before another request may retry the upstream list after a failed fetch. */
     private const FETCH_RETRY_AFTER = 60;
 
+    /** Raw UUP Dump list, shared with fastapi_app/routers/builds.py. Not a constant, so tests can redirect it. */
+    private static string $cacheFile = '/web/ai/json/latest_builds_cache.json';
+
     public static function getRedis(): ?\Redis
     {
         return \WindowsForum\SharedRedis::raw();
@@ -68,7 +71,7 @@ class LatestBuilds
     private static function fetchLatestData()
     {
         $apiUrl    = "https://api.uupdump.net/listid.php?sortByDate=1";
-        $cacheFile = '/web/ai/json/latest_builds_cache.json';
+        $cacheFile = self::$cacheFile;
 
         // Advisory lock (2026-08 audit): on cache expiry every concurrent web
         // request used to refetch ~1.5 MB and race rename()s. One worker
@@ -152,7 +155,7 @@ class LatestBuilds
 
     public static function fetchBuilds($version, $arch = 'amd64', $month = '', $year = '', $useRolling = false)
     {
-        $cacheFile = '/web/ai/json/latest_builds_cache.json';
+        $cacheFile = self::$cacheFile;
         $response = '';
         $debugSource = 'Cache Miss';
         $lastPull = time();
@@ -200,23 +203,22 @@ class LatestBuilds
             $versionMatch = stripos($build['title'], $version) !== false;
             $archMatch = isset($build['arch']) && $build['arch'] === $arch;
 
-            // Use rolling 30-day filter if enabled, otherwise use calendar month/year.
-            // Month/year bucketing is done in UTC: upstream timestamps are epoch and
-            // the Python backend buckets in UTC, so board-timezone date() would put
-            // boundary builds in the wrong month.
-            if ($useRolling && ($month === 'Last 30 Days' || ($month === '' && $year === ''))) {
-                $thirtyDaysAgo = time() - (30 * 24 * 60 * 60);
-                $dateMatch = $build['created'] >= $thirtyDaysAgo;
-            } else {
-                $monthMatch = !$month || $month === 'All' || gmdate('F', (int)$build['created']) === $month;
-                $yearMatch = !$year || $year === 'All' || gmdate('Y', (int)$build['created']) === $year;
-                $dateMatch = $monthMatch && $yearMatch;
+            if (!$versionMatch || !$archMatch) {
+                return false;
             }
 
-            return $versionMatch && $archMatch && $dateMatch;
+            // Use rolling 30-day filter if enabled, otherwise use calendar month/year.
+            $day = self::filterDay($build);
+            if ($useRolling && ($month === 'Last 30 Days' || ($month === '' && $year === ''))) {
+                return $day >= gmdate('Y-m-d', time() - (30 * 24 * 60 * 60));
+            }
+            $filed = strtotime($day . 'T00:00:00Z');
+            return (!$month || $month === 'All' || gmdate('F', $filed) === $month)
+                && (!$year || $year === 'All' || gmdate('Y', $filed) === $year);
         });
 
         foreach ($filteredBuilds as &$build) {
+            $filed = strtotime(self::filterDay($build) . 'T00:00:00Z');
             $rawTitle = $build['title'];
             $bNumber = self::extractBuildNumber($rawTitle);
             $build['title'] = self::normalizeBuildTitle($rawTitle, $bNumber);
@@ -228,15 +230,14 @@ class LatestBuilds
             $build['branch'] = $cls['branch_sublabel'];
             $build['kind'] = $cls['kind'];
             $build['status'] = $cls['status'];
-            $family = stripos($rawTitle, 'windows server') !== false ? 'windowsserver' : (stripos($rawTitle, 'windows 11') !== false ? 'windows11' : 'windows10');
+            $family = self::familyOf($rawTitle);
             $build['version_tag'] = ReleaseClassifier::versionTag($family, $rawTitle, $build['build'] ?? $bNumber);
-            $public = $cls['kind'] === 'dotnet' ? null : ReleaseClassifier::publicBuild($family, $build['build'] ?? $bNumber);
-            $build['release_date'] = $public['release_date'] ?? null;
+            $build['release_date'] = self::publicReleaseDate($rawTitle, $build['build'] ?? $bNumber, $cls['kind']);
             $created = $build['created'];
             $build['created_timestamp'] = $created;
             $build['created'] = gmdate('F j, Y', $created);
-            $build['month'] = gmdate('F', $created);
-            $build['year'] = gmdate('Y', $created);
+            $build['month'] = gmdate('F', $filed);
+            $build['year'] = gmdate('Y', $filed);
         }
         unset($build);
 
@@ -245,6 +246,28 @@ class LatestBuilds
             'lastPullTime' => $lastPull,
             'debugSource' => $debugSource
         ];
+    }
+
+    private static function familyOf(string $title): string
+    {
+        return stripos($title, 'windows server') !== false ? 'windowsserver' : (stripos($title, 'windows 11') !== false ? 'windows11' : 'windows10');
+    }
+
+    /** Microsoft's release date, or null for .NET packages and builds its tables do not list. */
+    private static function publicReleaseDate(string $title, $number, ?string $kind): ?string
+    {
+        return $kind === 'dotnet' ? null : (ReleaseClassifier::publicBuild(self::familyOf($title), (string) $number)['release_date'] ?? null);
+    }
+
+    /**
+     * The day (Y-m-d) the date filters file a raw UUP record under: Microsoft's release date, which is the date
+     * the tracker shows, else the UTC day UUP Dump listed it. Same rule as routers/builds.py in fastapi_app.
+     */
+    private static function filterDay(array $build): string
+    {
+        $number = $build['build'] ?? self::extractBuildNumber($build['title']);
+        $kind = ReleaseClassifier::classifyWindows($build['title'], $number, $build['created'])['kind'];
+        return self::publicReleaseDate($build['title'], $number, $kind) ?? gmdate('Y-m-d', (int) $build['created']);
     }
 
     public static function fetchEdgeBuilds($selectedMonth = '', $selectedYear = '', $selectedArch = '', $useRolling = false)

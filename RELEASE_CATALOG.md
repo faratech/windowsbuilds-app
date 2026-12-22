@@ -46,10 +46,11 @@ Their existing build pages can render from the catalog even without a KB row.
 A bare Microsoft row with no forum coverage retains the existing noindex policy.
 
 Windows records add `version_tag`, `release_date`, and `update_type`. The React
-app uses these for labels, search and timeline presentation. UUP creation times
-remain available for feed filtering. Calendar release dates render in UTC without
-inventing a publication time. The guide, news ribbon, PHP build-page description,
-and JSON-LD use official release dates.
+app uses these for labels, search and timeline presentation. The month, year and
+rolling date filters use `release_date` too, in the API and in the PHP list; the
+UUP listing date applies only when a record has none. Calendar release dates
+render in UTC without inventing a publication time. The guide, news ribbon, PHP
+build-page description, and JSON-LD use official release dates.
 
 Both authorized AI summary generators use the same verified identity and KB
 facts. Summary storage keys use the product (`windows`, `edge`, `office`), while

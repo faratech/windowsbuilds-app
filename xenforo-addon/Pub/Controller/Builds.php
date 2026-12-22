@@ -691,8 +691,10 @@ class Builds extends AbstractController
             ];
         }
 
+        // By the date the row shows; the listing time only breaks ties.
         usort($normalized, function ($a, $b) {
-            return $b['ts'] <=> $a['ts'];
+            $day = fn(array $row): string => $row['release_date'] ?: gmdate('Y-m-d', $row['ts']);
+            return [$day($b), $b['ts']] <=> [$day($a), $a['ts']];
         });
         $normalized = array_slice($normalized, 0, $limit);
 
