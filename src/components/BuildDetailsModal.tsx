@@ -130,12 +130,12 @@ export const BuildDetailsModal: React.FC<BuildDetailsModalProps> = ({ build, isO
               {isWindowsBuild(build) && build.build_type && <BuildTypeBadge type={build.build_type} />}
               {isWindowsBuild(build) && build.branch && <Badge variant="secondary">{build.branch}</Badge>}
               {isWindowsBuild(build) && build.kind && kindMeta(build.kind) && (
-                <Badge variant="default" className={kindMeta(build.kind)!.badgeClass}>
+                <Badge variant="solid" className={kindMeta(build.kind)!.badgeClass}>
                   {kindMeta(build.kind)!.label}
                 </Badge>
               )}
               {isWindowsBuild(build) && build.status && statusMeta(build.status) && (
-                <Badge variant="default" className={statusMeta(build.status)!.badgeClass} aria-label={statusMeta(build.status)!.aria}>
+                <Badge variant="solid" className={statusMeta(build.status)!.badgeClass} aria-label={statusMeta(build.status)!.aria}>
                   {statusMeta(build.status)!.label}
                 </Badge>
               )}

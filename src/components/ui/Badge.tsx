@@ -3,7 +3,7 @@ import { cn } from '../../utils/cn';
 import { channelMeta } from '../../config/releaseChannels';
 import type { ReleaseChannel } from '../../types';
 
-type BadgeVariant = 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'info';
+type BadgeVariant = 'solid' | 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'info';
 type BadgeSize = 'xs' | 'sm' | 'md' | 'lg';
 
 interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -27,6 +27,9 @@ export const Badge: React.FC<BadgeProps> = ({
   ...props
 }: BadgeProps) => {
   const baseVariants = {
+    // Colours come from the caller (the `badgeClass` of releaseChannels). Any
+    // background here, dark: included, would win over theirs in that mode.
+    solid: '',
     default: 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200',
     primary: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200',
     secondary: 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200',
@@ -37,6 +40,7 @@ export const Badge: React.FC<BadgeProps> = ({
   };
 
   const gradientVariants = {
+    solid: '',
     default: 'bg-gradient-to-r from-gray-200 to-gray-300 text-gray-800',
     primary: 'bg-gradient-to-r from-blue-400 to-blue-600 text-white',
     secondary: 'bg-gradient-to-r from-violet-400 to-violet-600 text-white',
@@ -94,7 +98,7 @@ export const BuildTypeBadge: React.FC<BuildTypeBadgeProps> = ({
   const meta = channelMeta(type);
 
   return (
-    <Badge variant="default" size={size} animated={animated} className={meta.badgeClass} aria-label={meta.aria}>
+    <Badge variant="solid" size={size} animated={animated} className={meta.badgeClass} aria-label={meta.aria}>
       <span className="text-xs" aria-hidden="true">{meta.icon}</span>
       {meta.label}
     </Badge>
@@ -121,7 +125,7 @@ export const ChannelBadge: React.FC<ChannelBadgeProps> = ({ channel, size = 'sm'
   const meta = channelMeta(EDGE_CHANNEL_TO_RELEASE[key] ?? key);
 
   return (
-    <Badge variant="default" size={size} className={meta.badgeClass} aria-label={`${channel} channel`}>
+    <Badge variant="solid" size={size} className={meta.badgeClass} aria-label={`${channel} channel`}>
       {channel}
     </Badge>
   );
