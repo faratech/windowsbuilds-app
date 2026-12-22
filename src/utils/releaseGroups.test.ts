@@ -122,6 +122,18 @@ describe('edge and office grouping', () => {
     expect(day.groups[0].detail).toBe('Windows, MacOS, Linux · fixes 2 security vulnerabilities');
   });
 
+  it('calls an Edge version a security update when any platform lists CVEs', () => {
+    // Edge Stable 156.0.4314.50, 2026-10-26: Linux and macOS list none, Windows lists one.
+    const edge: EdgeBuild[] = ['Linux', 'MacOS', 'Windows'].map((Platform, i) => ({
+      Product: 'Stable', Version: '156.0.4314.50', Platform, Architecture: 'x64',
+      PublishedTime: '2026-10-26T10:00:00', ReleaseId: i + 1, build_type: 'release', CVEs: Platform === 'Windows' ? ['CVE-1'] : [],
+    }));
+    const days = groupReleases(edge);
+    expect(days[0].groups[0]).toMatchObject({ kind: 'security', detail: 'Linux, MacOS, Windows · fixes 1 security vulnerability' });
+    expect(filterDays(days, 'security')).toHaveLength(1);
+    expect(recordKinds(days).get(edge[0])).toBe('security');
+  });
+
   it('merges an Office build shipped to two channels, preferring the release one', () => {
     const office: OfficeBuild[] = [
       { uuid: 'a', title: 'M365 Current', build_number: '20430.20092', version: '2609', channel: 'Current Channel (Preview)', created_timestamp: 1790091215 },

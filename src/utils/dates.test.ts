@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseBuildDate, buildTimestamp, utcMonthName, utcYear } from './dates';
+import { LONG_DATE, SHORT_DATE, formatBuildDate, parseBuildDate, buildTimestamp, utcMonthName, utcYear } from './dates';
 
 describe('parseBuildDate', () => {
   it('reads epoch seconds as UTC', () => {
@@ -45,6 +45,23 @@ describe('buildTimestamp', () => {
   it('collapses missing dates to 0 so they sort last under date-desc', () => {
     expect(buildTimestamp(undefined)).toBe(0);
     expect(buildTimestamp('2026-07-09T20:15:00')).toBeGreaterThan(0);
+  });
+});
+
+describe('formatBuildDate', () => {
+  // 01:30 UTC is still the previous evening in the Americas.
+  const instant = '2026-12-19T01:30:44Z';
+
+  it('pins both formats to UTC, whatever timezone the viewer is in', () => {
+    // Asserted on the options: the test process may itself run in UTC.
+    expect(SHORT_DATE.timeZone).toBe('UTC');
+    expect(LONG_DATE.timeZone).toBe('UTC');
+    expect(formatBuildDate(instant, SHORT_DATE)).toBe('Dec 19, 2026');
+    expect(formatBuildDate(instant, LONG_DATE)).toMatch(/^Saturday, December 19, 2026.*UTC$/);
+  });
+
+  it('shows no time or timezone for a date that has none', () => {
+    expect(formatBuildDate('2026-12-19', LONG_DATE)).toBe('Saturday, December 19, 2026');
   });
 });
 

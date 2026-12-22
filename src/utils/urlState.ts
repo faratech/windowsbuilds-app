@@ -59,8 +59,11 @@ export const URL_FILTER_DEFAULTS: UrlFilters = {
 /** Params that stay meaningful across product tabs (kept on tab switches). */
 export const SHARED_URL_PARAMS = ['arch', 'month', 'year', 'insider', 'q', 'sort', 'view'] as const;
 
-const one = (params: URLSearchParams, key: string): string | undefined =>
-  params.get(key)?.slice(0, 64) || undefined;
+/** Longest search text kept in the URL; writing and reading must agree. */
+const MAX_QUERY_LENGTH = 100;
+
+const one = (params: URLSearchParams, key: string, maxLength = 64): string | undefined =>
+  params.get(key)?.slice(0, maxLength) || undefined;
 
 /** Parse a location.search string into validated filter state. */
 export function parseUrlFilters(search: string): UrlFilters {
@@ -96,7 +99,7 @@ export function parseUrlFilters(search: string): UrlFilters {
   const dl = one(params, 'dl');
   if (dl && DL_VALUES[dl]) parsed.downloadFilter = DL_VALUES[dl];
 
-  parsed.searchQuery = one(params, 'q') ?? '';
+  parsed.searchQuery = one(params, 'q', MAX_QUERY_LENGTH) ?? '';
 
   const view = one(params, 'view');
   if (view && (VIEW_MODES as readonly string[]).includes(view)) {
@@ -128,7 +131,7 @@ export function serializeUrlFilters(filters: UrlFilters): string {
   if (filters.platform !== d.platform) params.set('platform', filters.platform);
   const dl = DL_PARAMS[filters.downloadFilter];
   if (dl) params.set('dl', dl);
-  if (filters.searchQuery) params.set('q', filters.searchQuery.slice(0, 100));
+  if (filters.searchQuery) params.set('q', filters.searchQuery.slice(0, MAX_QUERY_LENGTH));
   if (filters.viewMode !== d.viewMode) params.set('view', filters.viewMode);
 
   const qs = params.toString();

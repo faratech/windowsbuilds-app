@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import type { TabType } from '../types';
 import { PRODUCT_GUIDE, windowsChannelsFor } from '../config/productGuide';
-import { UPDATE_KIND_META } from '../utils/releaseGroups';
+import { UPDATE_KIND_META, intrinsicKind, type UpdateKind } from '../utils/releaseGroups';
 import { isEdgeBuild, isOfficeBuild, isWindowsBuild, type BuildRecord } from '../utils/typeGuards';
-import { buildTime, compareVersions } from '../utils/buildRecord';
+import { compareVersions, releaseTime } from '../utils/buildRecord';
 import { buildNumberOf } from '../utils/permalink';
 import { cn } from '../utils/cn';
 
@@ -12,19 +12,24 @@ interface GuidePanelProps {
   builds: BuildRecord[];
 }
 
+/** Packages that ship in a Windows channel but are not operating-system builds. */
+const NOT_OS_BUILDS = new Set<UpdateKind>(['dotnet', 'setup', 'enablement']);
+
 /** Newest build number per channel id, as the explainer keys them. */
 function latestByChannel(builds: BuildRecord[]): Map<string, string> {
   const best = new Map<string, { number: string; time: number }>();
   const offer = (id: string, number: string, time: number, byVersion: boolean) => {
     if (!id || !number) return;
     const current = best.get(id);
-    const newer = !current || (byVersion ? compareVersions(number, current.number) > 0 : time > current.time);
+    const higher = !current || compareVersions(number, current.number) > 0;
+    const newer = !current || (byVersion ? higher : time > current.time || (time === current.time && higher));
     if (newer) best.set(id, { number, time });
   };
   for (const b of builds) {
-    if (isWindowsBuild(b)) offer((b.build_type || 'release').toLowerCase(), buildNumberOf(b), buildTime(b), false);
-    else if (isEdgeBuild(b) && b.Platform === 'Windows') offer(b.Product, b.Version, buildTime(b), true);
-    else if (isOfficeBuild(b)) offer(b.channel, b.build_number || b.build || '', buildTime(b), false);
+    if (isWindowsBuild(b)) {
+      if (!NOT_OS_BUILDS.has(intrinsicKind(b))) offer((b.build_type || 'release').toLowerCase(), buildNumberOf(b), releaseTime(b), false);
+    } else if (isEdgeBuild(b) && b.Platform === 'Windows') offer(b.Product, b.Version, releaseTime(b), true);
+    else if (isOfficeBuild(b)) offer(b.channel, b.build_number || b.build || '', releaseTime(b), false);
   }
   return new Map([...best].map(([k, v]) => [k, v.number]));
 }

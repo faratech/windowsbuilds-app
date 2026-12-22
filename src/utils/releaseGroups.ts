@@ -11,14 +11,10 @@
 // "security" on the second Tuesday, else a plain cumulative update.
 
 import { isEdgeBuild, isOfficeBuild, isWindowsBuild, type BuildRecord } from './typeGuards';
-import { buildDateValue, compareVersions } from './buildRecord';
-import { buildTimestamp } from './dates';
-
+import { compareVersions, releaseTime } from './buildRecord';
 import { buildNumberOf, buildPermalink, versionTag, windowsFamily } from './permalink';
 import { channelMeta } from '../config/releaseChannels';
 import { summaryPlainText } from './markdown';
-
-const releaseTime = (build: BuildRecord) => buildTimestamp(buildDateValue(build));
 
 export type UpdateKind =
   | 'security'
@@ -298,7 +294,8 @@ function edgeGroups(builds: BuildRecord[], day: string): ReleaseGroup[] {
     const e0 = edge[0];
     return {
       key: `${day}:edge:${key}`,
-      kind: intrinsicKind(first),
+      // One platform's record can list the CVEs while another's lists none.
+      kind: edge.some((b) => intrinsicKind(b) === 'security') ? 'security' : intrinsicKind(first),
       title: `Edge ${e0.Product} ${e0.Version}`,
       detail: [
         platforms.length ? platforms.join(', ') : null,
@@ -342,7 +339,8 @@ function officeGroups(builds: BuildRecord[], day: string): ReleaseGroup[] {
   });
 }
 
-const DAY_LABEL: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' };
+// One formatter for every day: building one per day was most of the cost of grouping the all-dates list.
+const DAY_LABEL = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 /** Group records into UTC days (newest first), each holding merged release rows. */
 export function groupReleases(builds: BuildRecord[]): ReleaseDay[] {
@@ -364,7 +362,7 @@ export function groupReleases(builds: BuildRecord[]): ReleaseDay[] {
       else if (groups.some((g) => g.kind === 'preview')) note = 'Optional preview release';
       return {
         day,
-        label: new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', DAY_LABEL),
+        label: DAY_LABEL.format(new Date(`${day}T00:00:00Z`)),
         note,
         groups,
       };

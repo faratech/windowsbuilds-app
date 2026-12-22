@@ -65,8 +65,9 @@ export function utcYear(epochMs: number): string {
 }
 
 /**
- * Render an instant in the viewer's own timezone — correct once the instant
- * itself is right. `now` is injectable so tests need not mock the clock.
+ * Render a build date. SHORT_DATE and LONG_DATE pin UTC: the timeline, the month
+ * filter, the server-rendered list and the Patch Tuesday rule all use UTC days,
+ * and a card in the viewer's timezone named a different day for the same release.
  */
 export function formatBuildDate(
   value: string | number | null | undefined,
@@ -79,6 +80,7 @@ export function formatBuildDate(
     const calendarOptions = { ...options, timeZone: 'UTC' };
     delete calendarOptions.hour;
     delete calendarOptions.minute;
+    delete calendarOptions.timeZoneName;
     return new Date(epochMs).toLocaleDateString('en-US', calendarOptions);
   }
   return new Date(epochMs).toLocaleDateString('en-US', options);
@@ -88,6 +90,7 @@ export const SHORT_DATE: Intl.DateTimeFormatOptions = {
   year: 'numeric',
   month: 'short',
   day: 'numeric',
+  timeZone: 'UTC',
 };
 
 export const LONG_DATE: Intl.DateTimeFormatOptions = {
@@ -97,4 +100,6 @@ export const LONG_DATE: Intl.DateTimeFormatOptions = {
   day: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
+  timeZone: 'UTC',
+  timeZoneName: 'short',
 };

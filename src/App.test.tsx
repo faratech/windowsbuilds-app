@@ -63,8 +63,6 @@ describe('channel filter scoping across tabs', () => {
 
     await user.click(screen.getByRole('button', { name: /Beta channel build/i }));
     await buildCount(1);
-    // `AnimatePresence mode="wait"` swaps the skeleton out before mounting the
-    // list, so the cards land a tick after the count badge updates.
     expect(await screen.findByText('Win11 Beta Build')).toBeInTheDocument();
   });
 
@@ -112,6 +110,39 @@ describe('channel filter scoping across tabs', () => {
     await user.click(screen.getByRole('tab', { name: /Windows 11/ }));
     await buildCount(1);
     expect(screen.getByRole('button', { name: /Beta channel build/i })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('channel filter between Windows products', () => {
+  it('does not carry a channel picked on Windows 11 over to Windows 10', async () => {
+    vi.mocked(apiService.fetchWindowsBuilds).mockImplementation(async ({ tab }) =>
+      (tab === 'windows10' ? [{ ...windowsBuilds[1], uuid: 'w10', title: 'Win10 Release Build' }] : windowsBuilds));
+    const user = userEvent.setup();
+    render(<App />);
+    await buildCount(3);
+    await user.click(screen.getByRole('button', { name: /Beta channel build/i }));
+    await buildCount(1);
+
+    // By way of Edge: the channel is held for Windows 11, not for Windows 10.
+    await user.click(screen.getByRole('tab', { name: /Microsoft Edge/ }));
+    await buildCount(2);
+    await user.click(screen.getByRole('tab', { name: /Windows 10/ }));
+    expect(await screen.findByText(/Win10 Release Build/)).toBeInTheDocument();
+    expect(window.location.search).not.toContain('type=');
+  });
+});
+
+describe('newest first', () => {
+  it('orders by the date shown, so a relisted old build does not lead', async () => {
+    vi.mocked(apiService.fetchWindowsBuilds).mockResolvedValue([
+      { uuid: 'relisted', title: 'Relisted Build', arch: 'amd64', build: '17763.8027', build_type: 'release', created: recent(1), release_date: '2025-11-11' },
+      { uuid: 'new', title: 'New Build', arch: 'amd64', build: '17763.9625', build_type: 'release', created: recent(5) },
+    ]);
+    window.history.replaceState({}, '', '/builds/windowsserver?view=grid&sort=date-desc');
+    render(<App />);
+    await buildCount(2);
+    const titles = (await screen.findAllByText(/^(Relisted|New) Build$/)).map((element) => element.textContent);
+    expect(titles).toEqual(['New Build', 'Relisted Build']);
   });
 });
 

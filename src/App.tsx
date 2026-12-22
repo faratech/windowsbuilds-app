@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MotionConfig } from 'framer-motion';
 import {
   Apps24Regular,
   Desktop24Regular,
@@ -33,7 +32,7 @@ import {
   recordKinds,
   type UpdateKind,
 } from './utils/releaseGroups';import { isWindowsBuild, isEdgeBuild, isOfficeBuild, type BuildRecord } from './utils/typeGuards';
-import { buildKey, buildSearchText, buildTime, comparableVersion, buildDateValue, compareVersions } from './utils/buildRecord';
+import { buildKey, buildSearchText, comparableVersion, buildDateValue, compareVersions, releaseTime } from './utils/buildRecord';
 import { ALL_DATES, MONTH_OPTIONS, fromControls, isRollingMonth, matchesDateFilter } from './utils/dateFilter';
 import { downloadTarget, OFFICE_DOWNLOAD_CENTER } from './utils/downloads';
 import {
@@ -180,6 +179,10 @@ function AppContent() {
   const [kind, setKind] = useState<UpdateKind | null>(isUpdateKind(initialUrl.kind) ? initialUrl.kind : null);
   const [selectedBuild, setSelectedBuild] = useState<BuildRecord | null>(null);
   const tabRefs = useRef<Partial<Record<TabType, HTMLButtonElement | null>>>({});
+  const lastWindowsTab = useRef<TabType | null>(null);
+  useEffect(() => {
+    if (isWindowsTab(activeTab)) lastWindowsTab.current = activeTab;
+  }, [activeTab]);
 
   const rollingDates = isRollingMonth(filters.selectedMonth);
   const dateFilter = useMemo(
@@ -298,8 +301,15 @@ function AppContent() {
     // Update kinds differ per product (Edge has no setup/.NET), so start clean.
     setKind(null);
 
-    // Carry only cross-tab params onto the new section URL; per-tab selects
-    // (platform, channel, download availability, channel chip) start fresh.
+    // Channels differ between Windows products: Beta picked on Windows 11 left
+    // Windows 10 with an empty list. Edge and Office ignore the channel, so it
+    // survives a visit there and back to the same product.
+    if (isWindowsTab(newTab) && lastWindowsTab.current && lastWindowsTab.current !== newTab) {
+      setFilters((current) => ({ ...current, buildType: undefined }));
+    }
+
+    // Only cross-tab params go onto the new section URL. The per-tab selects
+    // keep their state and are written back when their own tab is active.
     const incoming = new URLSearchParams(window.location.search);
     const shared = new URLSearchParams();
     for (const key of SHARED_URL_PARAMS) {
@@ -475,8 +485,9 @@ function AppContent() {
 
     return matches.sort((a, b) => {
       switch (activeSortBy) {
-        case 'date-desc': return buildTime(b) - buildTime(a);
-        case 'date-asc': return buildTime(a) - buildTime(b);
+        // The date on screen, then the build number: Microsoft dates carry no time.
+        case 'date-desc': return releaseTime(b) - releaseTime(a) || compareVersions(comparableVersion(b), comparableVersion(a));
+        case 'date-asc': return releaseTime(a) - releaseTime(b) || compareVersions(comparableVersion(a), comparableVersion(b));
         case 'version-desc':
         case 'build-desc': return compareVersions(comparableVersion(b), comparableVersion(a));
         case 'version-asc':
@@ -921,12 +932,9 @@ function AppContent() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Honours `prefers-reduced-motion` for every framer-motion animation. */}
-      <MotionConfig reducedMotion="user">
-        <ThemeProvider>
-          <AppContent />
-        </ThemeProvider>
-      </MotionConfig>
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

@@ -62,7 +62,16 @@ export function buildDateValue(build: BuildRecord): string | number | undefined 
   return firstValid(build.created_timestamp, build.releaseDate, build.release_date);
 }
 
-/** Epoch millis, UTC-correct. See `utils/dates`. */
+/**
+ * Epoch millis of the date the UI shows for a record. Order by this wherever
+ * that date is visible: a build UUP Dump lists again months later has a new
+ * `created` but keeps Microsoft's `release_date`.
+ */
+export function releaseTime(build: BuildRecord): number {
+  return buildTimestamp(buildDateValue(build));
+}
+
+/** Epoch millis of the feed timestamp (UUP `created`), UTC-correct. See `utils/dates`. */
 export function buildTime(build: BuildRecord): number {
   return buildTimestamp(isWindowsBuild(build) ? (build.created_timestamp ?? build.created) : buildDateValue(build));
 }

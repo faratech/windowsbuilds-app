@@ -75,6 +75,11 @@ describe('serializeUrlFilters', () => {
     expect(parseUrlFilters(qs)).toEqual(state);
   });
 
+  it('keeps a long search text whole through a round trip', () => {
+    const searchQuery = 'x'.repeat(90);
+    expect(parseUrlFilters(serializeUrlFilters({ ...URL_FILTER_DEFAULTS, searchQuery })).searchQuery).toBe(searchQuery);
+  });
+
   it('never serializes a rolling month together with a year', () => {
     const qs = serializeUrlFilters({ ...URL_FILTER_DEFAULTS, month: 'Last 30 Days', year: '2024' });
     // URLSearchParams encodes spaces as '+', which parses back identically.
