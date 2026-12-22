@@ -85,7 +85,7 @@ const PRODUCT_TABS: ReadonlyArray<{
 const PAGE_SIZE = 30;
 
 const SELECT_CLASS =
-  'h-9 px-2.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm ' +
+  'h-9 max-w-full px-2.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm ' +
   'text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 ' +
   'disabled:opacity-50 disabled:cursor-not-allowed';
 

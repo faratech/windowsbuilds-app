@@ -5,10 +5,28 @@
  * icons lost their spacing site-chrome-wide (reported 2026-08-28; same fix as
  * win11store_app). The equivalent reset is re-applied below, scoped to the app
  * root and the modal portal layer only.
+ *
+ * The utilities are deliberately UNLAYERED. The forum's element rules
+ * (`a { background-color: transparent }`, `svg { fill: currentColor }`) are
+ * unlayered, and those beat anything in an @layer whatever its specificity, so
+ * links lost their backgrounds (#41). :where() scopes the utilities to the app
+ * and leaves each at one class: enough to beat an element rule, while the wf-*
+ * classes further down this file still win a tie. They match descendants only,
+ * so utility classes on the root or on .wf-modal-layer itself do nothing.
  */
-@layer theme, base, components, utilities;
+@layer theme, base;
 @import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+
+@source "./**/*.{ts,tsx}";
+
+/* Outline icons say fill="none"; an attribute loses to the forum's `svg` rule. */
+:where(#windows-builds-root, .wf-modal-layer) [fill="none"] {
+  fill: none;
+}
+
+:where(#windows-builds-root, .wf-modal-layer) {
+  @tailwind utilities source(none);
+}
 
 @custom-variant dark (&:where(.dark, .dark *, [data-wf-theme="dark"], [data-wf-theme="dark"] *));
 

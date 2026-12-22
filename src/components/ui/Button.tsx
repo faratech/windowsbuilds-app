@@ -69,7 +69,8 @@ export const Button: React.FC<ButtonProps> = ({
   return (
     <button
       className={cn(
-        'relative overflow-hidden rounded-lg font-semibold transition-colors duration-100 active:scale-[0.985]',
+        // min-w-min: with overflow hidden a flex item may shrink below its content and clip its icon.
+        'relative min-w-min overflow-hidden rounded-lg font-semibold transition-colors duration-100 active:scale-[0.985]',
         'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         variants[variant],
