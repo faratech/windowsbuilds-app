@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { Badge, BuildTypeBadge } from './ui/Badge';
 import { Button } from './ui/Button';
 import { buildPermalink } from '../utils/permalink';
@@ -38,14 +37,13 @@ export const BuildListItem: React.FC<BuildListItemProps> = ({ build, onClick }) 
   const title = getTitle();
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: 'easeOut' }}
+    // A clickable row gets role="button", a tab stop and key handling below; the rule cannot read a conditional role.
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div
       className={cn(
         // Stacks below `md`, where the old fixed `w-48 / w-20 / w-16` columns
         // overflowed the viewport and pushed the action buttons off-screen.
-        'group flex flex-col gap-2 p-3 rounded-lg',
+        'wf-rise group flex flex-col gap-2 p-3 rounded-lg',
         'md:flex-row md:items-center md:gap-2 md:p-2',
         'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700',
         'hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-blue-300 dark:hover:border-blue-500',
@@ -171,6 +169,6 @@ export const BuildListItem: React.FC<BuildListItemProps> = ({ build, onClick }) 
           </svg>
         </Button>
       </div>
-    </motion.div>
+    </div>
   );
 };

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../../utils/cn';
 
 interface ModalProps {
@@ -147,69 +146,60 @@ export const Modal: React.FC<ModalProps> = ({
     };
   }, [isOpen]);
 
-  if (typeof document === 'undefined') return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   return createPortal(
-    <AnimatePresence>
-      {isOpen && (
-        <div className="wf-modal-layer">
-          <motion.div
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
-            style={{ zIndex: 9998 }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            aria-hidden="true"
-          />
+    <div className="wf-modal-layer">
+      <div
+        className="animate-fadeIn fixed inset-0 bg-black/50 backdrop-blur-sm"
+        style={{ zIndex: 9998 }}
+        onClick={onClose}
+        aria-hidden="true"
+      />
 
-          <div
-            className="fixed inset-0 flex items-start justify-center overflow-y-auto p-4 pt-20 pointer-events-none"
-            style={{ zIndex: 9999 }}
-          >
-            <motion.div
-              ref={dialogRef}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={title ? titleId : undefined}
-              aria-label={title ? undefined : 'Build details'}
-              tabIndex={-1}
-              onKeyDown={handleKeyDown}
-              className={cn(
-                'w-full bg-white dark:bg-gray-800 rounded-lg card-shadow-lg pointer-events-auto',
-                'focus:outline-none',
-                sizeClasses[size],
-                className,
-              )}
-              initial={{ opacity: 0, scale: 0.96, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 16 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
-            >
-              {title && (
-                <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
-                  <h2 id={titleId} className="text-xl font-semibold text-gray-900 dark:text-white">
-                    {title}
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Close dialog"
-                    className="p-1 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                </div>
-              )}
+      <div
+        className="fixed inset-0 flex items-start justify-center overflow-y-auto p-4 pt-20 pointer-events-none"
+        style={{ zIndex: 9999 }}
+      >
+        {/* The dialog itself must hear Escape and Tab: that is the focus trap. */}
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={title ? titleId : undefined}
+          aria-label={title ? undefined : 'Build details'}
+          tabIndex={-1}
+          onKeyDown={handleKeyDown}
+          className={cn(
+            'wf-rise w-full bg-white dark:bg-gray-800 rounded-lg card-shadow-lg pointer-events-auto',
+            'focus:outline-none',
+            sizeClasses[size],
+            className,
+          )}
+        >
+          {title && (
+            <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+              <h2 id={titleId} className="text-xl font-semibold text-gray-900 dark:text-white">
+                {title}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close dialog"
+                className="p-1 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          )}
 
-              <div className="p-6 max-h-[70vh] overflow-y-auto">{children}</div>
-            </motion.div>
-          </div>
+          <div className="p-6 max-h-[70vh] overflow-y-auto">{children}</div>
         </div>
-      )}
-    </AnimatePresence>,
+      </div>
+    </div>,
     document.body,
   );
 };

@@ -1,8 +1,7 @@
 import React from 'react';
-import { motion, type HTMLMotionProps } from 'framer-motion';
 import { cn } from '../../utils/cn';
 
-interface CardProps extends HTMLMotionProps<'div'> {
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: 'default' | 'glass' | 'gradient' | 'outline' | 'elevated';
   hover?: boolean;
   pulse?: boolean;
@@ -32,7 +31,7 @@ export const Card: React.FC<CardProps> = ({
   };
 
   const hoverEffects = hover
-    ? 'hover:shadow-[rgba(0,0,0,0.132)_0_6.4px_14.4px_0,rgba(0,0,0,0.11)_0_1.2px_3.6px_0] hover:border-blue-400 dark:hover:border-blue-500'
+    ? 'hover:-translate-y-0.5 hover:shadow-[rgba(0,0,0,0.132)_0_6.4px_14.4px_0,rgba(0,0,0,0.11)_0_1.2px_3.6px_0] hover:border-blue-400 dark:hover:border-blue-500'
     : '';
 
   const pulseEffect = pulse ? 'animate-pulse' : '';
@@ -42,24 +41,22 @@ export const Card: React.FC<CardProps> = ({
     : '';
 
   return (
-    <motion.div
+    // A clickable card gets role="button", a tab stop and key handling below; the rule cannot read a conditional role.
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div
       className={cn(
-        'rounded-lg p-6 transition-colors duration-150',
+        'wf-rise rounded-lg p-6 transition-[translate,box-shadow,border-color] duration-150',
         variants[variant],
         hoverEffects,
         pulseEffect,
         glowEffect,
         className
       )}
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={hover ? { y: -2 } : undefined}
-      transition={{ duration: 0.25 }}
       onClick={onClick}
       role={role ?? (clickable ? 'button' : undefined)}
       tabIndex={tabIndex ?? (clickable ? 0 : undefined)}
       onKeyDown={(e) => {
-        onKeyDown?.(e as never);
+        onKeyDown?.(e);
         // Only keys pressed on the card itself: Enter on a link or button inside
         // it bubbles here, and activating the card cancelled that control.
         if (e.target !== e.currentTarget) return;
@@ -71,7 +68,7 @@ export const Card: React.FC<CardProps> = ({
       {...props}
     >
       {children}
-    </motion.div>
+    </div>
   );
 };
 

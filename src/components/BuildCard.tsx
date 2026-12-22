@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from './ui/Card';
 import { Badge, BuildTypeBadge, ChannelBadge } from './ui/Badge';
 import { Button } from './ui/Button';
@@ -74,176 +73,167 @@ export const BuildCard: React.FC<BuildCardProps> = ({ build, onClick }) => {
   // the modal and the build page are where the formatting and links live.
   const summary = summaryPlainText(getSummary() ?? '');
 
-  // `delay: index * 0.1` staggered every card in the list, so with 83 Windows
-  // builds the last one faded in 8.3 seconds after paint. Animate them together.
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
-      whileHover={{ y: -2, transition: { duration: 0.15 } }}
+    <Card
+      variant="default"
+      hover
+      className="h-full cursor-pointer group"
+      onClick={onClick}
     >
-      <Card
-        variant="default"
-        hover
-        className="h-full cursor-pointer group"
-        onClick={onClick}
-      >
-        <CardHeader>
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <CardTitle className="text-lg group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                {permalink ? (
-                  // The title is the build's permanent page; the card body still
-                  // opens the quick-look modal.
-                  <a href={permalink} className="hover:underline" onClick={(e) => e.stopPropagation()}>
-                    {getTitle()}
-                  </a>
-                ) : (
-                  getTitle()
-                )}
-              </CardTitle>
-              <CardDescription className="mt-1">
-                {getVersion() && <span className="font-mono text-sm">{getVersion()}</span>}
-              </CardDescription>
-            </div>
-            {getIcon()}
+      <CardHeader>
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <CardTitle className="text-lg group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+              {permalink ? (
+                // The title is the build's permanent page; the card body still
+                // opens the quick-look modal.
+                <a href={permalink} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+                  {getTitle()}
+                </a>
+              ) : (
+                getTitle()
+              )}
+            </CardTitle>
+            <CardDescription className="mt-1">
+              {getVersion() && <span className="font-mono text-sm">{getVersion()}</span>}
+            </CardDescription>
           </div>
-        </CardHeader>
+          {getIcon()}
+        </div>
+      </CardHeader>
 
-        <CardContent>
-          <div className="flex flex-wrap gap-2 mb-3">
-            {isWindowsBuild(build) && build.build_type && (
-              <BuildTypeBadge type={build.build_type} />
-            )}
-            {isWindowsBuild(build) && build.branch && (
-              <Badge variant="secondary" size="sm">
-                {build.branch}
-              </Badge>
-            )}
-            {isWindowsBuild(build) && build.kind && kindMeta(build.kind) && (
-              <Badge variant="default" size="sm" className={kindMeta(build.kind)!.badgeClass}>
-                {kindMeta(build.kind)!.label}
-              </Badge>
-            )}
-            {isWindowsBuild(build) && build.status && statusMeta(build.status) && (
-              <Badge variant="default" size="sm" className={statusMeta(build.status)!.badgeClass} aria-label={statusMeta(build.status)!.aria}>
-                {statusMeta(build.status)!.label}
-              </Badge>
-            )}
-            {isWindowsBuild(build) && build.arch && (
-              <Badge variant="secondary" size="sm">
-                {build.arch}
-              </Badge>
-            )}
-            {isEdgeBuild(build) && (
-              <>
-                {build.Product && <ChannelBadge channel={build.Product} />}
-                {build.Platform && (
-                  <Badge variant="info" size="sm">
-                    {build.Platform}
-                  </Badge>
-                )}
-                {build.Artifacts && build.Artifacts.length > 0 ? (
-                  <Badge variant="success" size="sm">
-                    <svg className="w-3 h-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    Download Available
-                  </Badge>
-                ) : (
-                  <Badge variant="warning" size="sm">
-                    <svg className="w-3 h-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    No Download
-                  </Badge>
-                )}
-              </>
-            )}
-            {isOfficeBuild(build) && build.channel && (
-              <Badge variant="primary" size="sm">
-                {build.channel}
-              </Badge>
-            )}
-            {isOfficeBuild(build) && build.latest && (
-              <Badge variant="success" size="sm">
-                Latest
-              </Badge>
-            )}
-          </div>
-
-          {summary && (
-            <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
-              {summary}
-            </p>
+      <CardContent>
+        <div className="flex flex-wrap gap-2 mb-3">
+          {isWindowsBuild(build) && build.build_type && (
+            <BuildTypeBadge type={build.build_type} />
           )}
+          {isWindowsBuild(build) && build.branch && (
+            <Badge variant="secondary" size="sm">
+              {build.branch}
+            </Badge>
+          )}
+          {isWindowsBuild(build) && build.kind && kindMeta(build.kind) && (
+            <Badge variant="default" size="sm" className={kindMeta(build.kind)!.badgeClass}>
+              {kindMeta(build.kind)!.label}
+            </Badge>
+          )}
+          {isWindowsBuild(build) && build.status && statusMeta(build.status) && (
+            <Badge variant="default" size="sm" className={statusMeta(build.status)!.badgeClass} aria-label={statusMeta(build.status)!.aria}>
+              {statusMeta(build.status)!.label}
+            </Badge>
+          )}
+          {isWindowsBuild(build) && build.arch && (
+            <Badge variant="secondary" size="sm">
+              {build.arch}
+            </Badge>
+          )}
+          {isEdgeBuild(build) && (
+            <>
+              {build.Product && <ChannelBadge channel={build.Product} />}
+              {build.Platform && (
+                <Badge variant="info" size="sm">
+                  {build.Platform}
+                </Badge>
+              )}
+              {build.Artifacts && build.Artifacts.length > 0 ? (
+                <Badge variant="success" size="sm">
+                  <svg className="w-3 h-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Download Available
+                </Badge>
+              ) : (
+                <Badge variant="warning" size="sm">
+                  <svg className="w-3 h-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                      d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  No Download
+                </Badge>
+              )}
+            </>
+          )}
+          {isOfficeBuild(build) && build.channel && (
+            <Badge variant="primary" size="sm">
+              {build.channel}
+            </Badge>
+          )}
+          {isOfficeBuild(build) && build.latest && (
+            <Badge variant="success" size="sm">
+              Latest
+            </Badge>
+          )}
+        </div>
 
-          <div className="mt-3 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-300">
+        {summary && (
+          <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
+            {summary}
+          </p>
+        )}
+
+        <div className="mt-3 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-300">
+          <div className="flex items-center gap-1">
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>
+              {formatBuildDate(buildDateValue(build), SHORT_DATE)}
+            </span>
+          </div>
+          {isWindowsBuild(build) && build.uuid && (
             <div className="flex items-center gap-1">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
               </svg>
-              <span>
-                {formatBuildDate(buildDateValue(build), SHORT_DATE)}
-              </span>
+              <span className="font-mono truncate max-w-[100px]">{build.uuid}</span>
             </div>
-            {isWindowsBuild(build) && build.uuid && (
-              <div className="flex items-center gap-1">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
-                </svg>
-                <span className="font-mono truncate max-w-[100px]">{build.uuid}</span>
-              </div>
-            )}
-          </div>
-        </CardContent>
+          )}
+        </div>
+      </CardContent>
 
-        <CardFooter>
-          <div className="flex items-center justify-between w-full">
-            {/* Office builds have no per-build installer, so `download` is null
-                and no misleading button is rendered for them. */}
-            {download ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={`${download.label}: ${getTitle()}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openExternal(download.url);
-                }}
-              >
-                <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
-                </svg>
-                Download
-              </Button>
-            ) : (
-              <div />
-            )}
+      <CardFooter>
+        <div className="flex items-center justify-between w-full">
+          {/* Office builds have no per-build installer, so `download` is null
+              and no misleading button is rendered for them. */}
+          {download ? (
             <Button
               variant="ghost"
               size="sm"
-              aria-label={`View details for ${getTitle()}`}
+              aria-label={`${download.label}: ${getTitle()}`}
               onClick={(e) => {
                 e.stopPropagation();
-                onClick?.();
+                openExternal(download.url);
               }}
             >
-              View Details
-              <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                  d="M9 5l7 7-7 7" />
+                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
               </svg>
+              Download
             </Button>
-          </div>
-        </CardFooter>
-      </Card>
-    </motion.div>
+          ) : (
+            <div />
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`View details for ${getTitle()}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onClick?.();
+            }}
+          >
+            View Details
+            <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                d="M9 5l7 7-7 7" />
+            </svg>
+          </Button>
+        </div>
+      </CardFooter>
+    </Card>
   );
 };

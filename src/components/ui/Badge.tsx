@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion, type HTMLMotionProps } from 'framer-motion';
 import { cn } from '../../utils/cn';
 import { channelMeta } from '../../config/releaseChannels';
 import type { ReleaseChannel } from '../../types';
@@ -7,7 +6,7 @@ import type { ReleaseChannel } from '../../types';
 type BadgeVariant = 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'info';
 type BadgeSize = 'xs' | 'sm' | 'md' | 'lg';
 
-interface BadgeProps extends HTMLMotionProps<'span'> {
+interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
   size?: BadgeSize;
   animated?: boolean;
@@ -57,23 +56,20 @@ export const Badge: React.FC<BadgeProps> = ({
   const variants = gradient ? gradientVariants : baseVariants;
 
   return (
-    <motion.span
+    <span
       className={cn(
         'inline-flex items-center gap-1 font-medium rounded-full',
         variants[variant],
         sizes[size],
+        animated && 'animate-scaleIn transition-[scale] duration-200 hover:scale-105',
         pulse && 'animate-pulse',
         className
       )}
-      initial={animated ? { scale: 0, opacity: 0 } : undefined}
-      animate={animated ? { scale: 1, opacity: 1 } : undefined}
-      whileHover={animated ? { scale: 1.05 } : undefined}
-      transition={{ duration: 0.2 }}
       {...props}
     >
       {icon && <span className="flex-shrink-0">{icon}</span>}
-      {children as React.ReactNode}
-    </motion.span>
+      {children}
+    </span>
   );
 };
 

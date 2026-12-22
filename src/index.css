@@ -310,6 +310,12 @@ html.has-js.dark #windows-builds-root:has(> .wb-ssr) {
   to { width: 300px; height: 300px; opacity: 0; }
 }
 
+/* Entry for cards, rows and the dialog: a short fade and rise. */
+@keyframes wf-rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+.wf-rise { animation: wf-rise 0.2s ease-out; }
 .animate-fadeIn { animation: fadeIn 0.3s ease-out; }
 .animate-slideIn { animation: slideIn 0.3s ease-out; }
 .animate-slideUp { animation: slideUp 0.3s ease-out; }
@@ -409,9 +415,8 @@ html.has-js.dark #windows-builds-root:has(> .wb-ssr) {
   transition-duration: 120ms;
 }
 
-/* Framer Motion honours this via <MotionConfig reducedMotion="user">; the CSS
-   animations and transitions above need saying separately. Content stays
-   visible — nothing here hides an element that only an animation would reveal. */
+/* Content stays visible: nothing here hides an element that only an animation
+   would reveal. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

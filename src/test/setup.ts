@@ -2,8 +2,8 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
-// jsdom implements neither of these; ThemeContext and framer-motion both call
-// matchMedia during their first render.
+// jsdom implements neither of these; ThemeContext calls matchMedia during its
+// first render.
 if (!window.matchMedia) {
   window.matchMedia = (query: string) => ({
     matches: false,

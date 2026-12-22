@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { cn } from '../../utils/cn';
 
 interface SkeletonProps {
@@ -127,14 +126,11 @@ export const SkeletonTable: React.FC<{ rows?: number; className?: string }> = ({
 );
 
 export const SkeletonBuildItem: React.FC<{ className?: string }> = ({ className }) => (
-  <motion.div
+  <div
     className={cn(
-      'p-4 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700',
+      'animate-fadeIn p-4 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700',
       className
     )}
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1 }}
-    transition={{ duration: 0.3 }}
   >
     <div className="flex items-start justify-between mb-3">
       <div className="flex-1">
@@ -149,5 +145,5 @@ export const SkeletonBuildItem: React.FC<{ className?: string }> = ({ className 
     </div>
     <Skeleton count={2} className="mb-1" />
     <Skeleton width="80%" />
-  </motion.div>
+  </div>
 );
