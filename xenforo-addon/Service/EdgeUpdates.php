@@ -55,7 +55,7 @@ class EdgeUpdates
         $consumerUrl = 'https://edgeupdates.microsoft.com/api/products';
         $enterpriseUrl = 'https://edgeupdates.microsoft.com/api/products?view=enterprise';
         
-        $productMap = $existingProducts; // Start with existing data
+        $productMap = [];
         
         try {
             // Fetch consumer data
@@ -87,6 +87,13 @@ class EdgeUpdates
                 if ($productName === '') {
                     continue;
                 }
+                $this->mergeProductReleases($productMap, $productName, $product);
+            }
+
+            // History last: a cached release only fills in what the feeds no longer list.
+            // Merging it first kept the cached copy of every known release, so CVEs and
+            // downloads Microsoft added to it later never arrived.
+            foreach ($existingProducts as $productName => $product) {
                 $this->mergeProductReleases($productMap, $productName, $product);
             }
 
@@ -129,12 +136,15 @@ class EdgeUpdates
         }
     }
     
+    /**
+     * Add a product's releases to the map. A release already in the map wins, so call this in
+     * order of preference: enterprise, consumer, then cached history.
+     */
     private function mergeProductReleases(&$productMap, $productName, $newProduct)
     {
         if (!isset($productMap[$productName])) {
             $productMap[$productName] = $newProduct;
         } else {
-            // Merge releases, preserving historical data
             $existingReleases = $productMap[$productName]['Releases'] ?? [];
             $newReleases = $newProduct['Releases'] ?? [];
             
