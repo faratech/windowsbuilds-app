@@ -64,6 +64,20 @@ export function utcYear(epochMs: number): string {
   return String(new Date(epochMs).getUTCFullYear());
 }
 
+const FORMATTER_CACHE = new Map<string, Intl.DateTimeFormat>();
+
+function getDateFormatter(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  if (options === SHORT_DATE) return SHORT_DATE_FMT;
+  if (options === LONG_DATE) return LONG_DATE_FMT;
+  const key = JSON.stringify(options);
+  let fmt = FORMATTER_CACHE.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-US', options);
+    FORMATTER_CACHE.set(key, fmt);
+  }
+  return fmt;
+}
+
 /**
  * Render a build date. SHORT_DATE and LONG_DATE pin UTC: the timeline, the month
  * filter, the server-rendered list and the Patch Tuesday rule all use UTC days,
@@ -77,13 +91,15 @@ export function formatBuildDate(
   const epochMs = parseBuildDate(value);
   if (epochMs === null) return fallback;
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    if (options === SHORT_DATE) return SHORT_DATE_FMT.format(epochMs);
+    if (options === LONG_DATE) return LONG_CALENDAR_DATE_FMT.format(epochMs);
     const calendarOptions = { ...options, timeZone: 'UTC' };
     delete calendarOptions.hour;
     delete calendarOptions.minute;
     delete calendarOptions.timeZoneName;
-    return new Date(epochMs).toLocaleDateString('en-US', calendarOptions);
+    return getDateFormatter(calendarOptions).format(epochMs);
   }
-  return new Date(epochMs).toLocaleDateString('en-US', options);
+  return getDateFormatter(options).format(epochMs);
 }
 
 export const SHORT_DATE: Intl.DateTimeFormatOptions = {
@@ -103,3 +119,13 @@ export const LONG_DATE: Intl.DateTimeFormatOptions = {
   timeZone: 'UTC',
   timeZoneName: 'short',
 };
+
+const SHORT_DATE_FMT = new Intl.DateTimeFormat('en-US', SHORT_DATE);
+const LONG_DATE_FMT = new Intl.DateTimeFormat('en-US', LONG_DATE);
+const LONG_CALENDAR_DATE_FMT = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+});

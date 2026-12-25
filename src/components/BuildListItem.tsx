@@ -11,9 +11,11 @@ import { downloadTarget, openExternal } from '../utils/downloads';
 interface BuildListItemProps {
   build: BuildRecord;
   onClick?: () => void;
+  onSelect?: (build: BuildRecord) => void;
 }
 
-export const BuildListItem: React.FC<BuildListItemProps> = ({ build, onClick }) => {
+export const BuildListItem: React.FC<BuildListItemProps> = React.memo(({ build, onClick, onSelect }) => {
+  const handleOpen = onSelect ? () => onSelect(build) : onClick;
   const download = downloadTarget(build);
   const permalink = buildPermalink(build);
 
@@ -49,29 +51,29 @@ export const BuildListItem: React.FC<BuildListItemProps> = ({ build, onClick }) 
         'hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-blue-300 dark:hover:border-blue-500',
         'transition-colors duration-200 cursor-pointer',
       )}
-      onClick={onClick}
-      role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      aria-label={onClick ? `View details for ${title}` : undefined}
-      onKeyDown={onClick ? (e) => {
+      onClick={handleOpen}
+      role={handleOpen ? 'button' : undefined}
+      tabIndex={handleOpen ? 0 : undefined}
+      aria-label={handleOpen ? `View details for ${title}` : undefined}
+      onKeyDown={handleOpen ? (e) => {
         // Enter on the title link or a button inside the row bubbles here;
         // opening the dialog would cancel that control.
         if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onClick();
+          handleOpen();
         }
       } : undefined}
     >
       <div className="min-w-0 md:flex-shrink-0 md:w-48 lg:w-56 xl:w-64">
-        <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+        <p className="text-sm font-medium text-gray-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors truncate">
           {permalink ? (
             <a href={permalink} className="hover:underline" onClick={(e) => e.stopPropagation()}>{title}</a>
           ) : (
             title
           )}
         </p>
-        <p className="text-xs text-gray-500 dark:text-gray-400 font-mono truncate">
+        <p className="text-xs text-gray-500 dark:text-gray-300 font-mono truncate">
           {getBuildNumber()}
         </p>
       </div>
@@ -90,7 +92,7 @@ export const BuildListItem: React.FC<BuildListItemProps> = ({ build, onClick }) 
         </div>
 
         <div className="md:flex-shrink-0 md:w-16 md:text-center">
-          <span className="text-xs text-gray-600 dark:text-gray-400">
+          <span className="text-xs text-gray-600 dark:text-gray-300">
             {isWindowsBuild(build) && build.arch}
             {isEdgeBuild(build) && build.Platform}
             {isOfficeBuild(build) && build.channel}
@@ -159,7 +161,7 @@ export const BuildListItem: React.FC<BuildListItemProps> = ({ build, onClick }) 
           aria-label={`View details for ${title}`}
           onClick={(e) => {
             e.stopPropagation();
-            onClick?.();
+            handleOpen?.();
           }}
           className="p-1"
         >
@@ -171,4 +173,5 @@ export const BuildListItem: React.FC<BuildListItemProps> = ({ build, onClick }) 
       </div>
     </div>
   );
-};
+});
+BuildListItem.displayName = 'BuildListItem';

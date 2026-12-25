@@ -10,7 +10,7 @@ interface ReleaseTimelineProps {
   onOpen: (build: BuildRecord) => void;
 }
 
-function GroupRow({ group, onOpen }: { group: ReleaseGroup; onOpen: (b: BuildRecord) => void }) {
+const GroupRow = React.memo(function GroupRow({ group, onOpen }: { group: ReleaseGroup; onOpen: (b: BuildRecord) => void }) {
   const meta = UPDATE_KIND_META[group.kind];
   return (
     <li className="grid grid-cols-1 @md:grid-cols-[9.5rem_minmax(0,1fr)] @2xl:grid-cols-[9.5rem_minmax(0,1fr)_11rem] gap-x-4 gap-y-1.5 px-4 sm:px-5 py-3">
@@ -41,7 +41,7 @@ function GroupRow({ group, onOpen }: { group: ReleaseGroup; onOpen: (b: BuildRec
                 key={item.number}
                 href={item.href}
                 title={item.label ? `${item.label} — build ${item.number}` : undefined}
-                className="text-blue-700 dark:text-blue-300 hover:underline"
+                className="text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline"
               >
                 {item.number}
               </a>
@@ -54,7 +54,7 @@ function GroupRow({ group, onOpen }: { group: ReleaseGroup; onOpen: (b: BuildRec
       )}
     </li>
   );
-}
+});
 
 export const ReleaseTimeline: React.FC<ReleaseTimelineProps> = ({ days, limit, onOpen }) => {
   let budget = limit;

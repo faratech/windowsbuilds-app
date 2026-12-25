@@ -31,6 +31,46 @@ describe('downloadTarget', () => {
     });
   });
 
+  it('routes .NET Framework updates with a KB to Microsoft Update Catalog', () => {
+    const dotnetKb: WindowsBuild = {
+      ...windowsBuild,
+      uuid: '7301e1e6-746b-42f5-9c53-f78f7890380d',
+      title: '.NET Framework Security Update for Windows 11 - KB5137299 (26300.10011)',
+      kind: 'dotnet',
+    };
+    expect(downloadTarget(dotnetKb)).toEqual({
+      url: 'https://www.catalog.update.microsoft.com/Search.aspx?q=KB5137299',
+      label: 'Download from Microsoft Update Catalog',
+    });
+  });
+
+  it('routes KB-less .NET and OOBE updates to UUP Dump findfiles.php', () => {
+    const dotnetNoKb: WindowsBuild = {
+      ...windowsBuild,
+      uuid: '24341374-b213-446f-9801-875c1d2fd5f5',
+      title: '.NET Framework Security Update for Windows 11 (9333.2)',
+      kind: 'dotnet',
+    };
+    expect(downloadTarget(dotnetNoKb)).toEqual({
+      url: `https://uupdump.net/findfiles.php?id=${dotnetNoKb.uuid}`,
+      label: 'Browse files on UUP Dump',
+    });
+    const oobe: WindowsBuild = {
+      ...windowsBuild,
+      uuid: 'oobe-uuid-1234',
+      title: 'OOBE Update for Windows 11 - KB5130475 (26300.9792)',
+      kind: 'cumulative',
+    };
+    expect(downloadTarget(oobe)).toEqual({
+      url: `https://uupdump.net/findfiles.php?id=${oobe.uuid}`,
+      label: 'Browse files on UUP Dump',
+    });
+  });
+
+  it('returns null when a Windows build has no uuid and no catalog KB', () => {
+    expect(downloadTarget({ ...windowsBuild, uuid: '' })).toBeNull();
+  });
+
   it('uses the first published Edge artifact', () => {
     expect(downloadTarget(edgeWithArtifact)?.url).toBe('https://msedge.example/setup.msi');
   });

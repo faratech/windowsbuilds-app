@@ -20,10 +20,36 @@ class ReleaseClassifier
 
     private static $catalog = [];
     private static $catalogKey = null;
+    private static int $pinDepth = 0;
+    private static ?array $pinnedCatalog = null;
+    private static ?string $linesKey = null;
+    private static array $linesData = [];
+
+    /** Pin one snapshot for a tight loop so repeated lookups skip stat(). */
+    public static function pinCatalog(): void
+    {
+        if (self::$pinDepth === 0) {
+            self::$pinnedCatalog = self::catalog();
+        }
+        self::$pinDepth++;
+    }
+
+    public static function unpinCatalog(): void
+    {
+        if (self::$pinDepth > 0) {
+            self::$pinDepth--;
+            if (self::$pinDepth === 0) {
+                self::$pinnedCatalog = null;
+            }
+        }
+    }
 
     /** Same atomic, verified snapshot used by the API. No request-time network. */
     public static function catalog(): array
     {
+        if (self::$pinDepth > 0 && self::$pinnedCatalog !== null) {
+            return self::$pinnedCatalog;
+        }
         $path = getenv('MICROSOFT_RELEASES_FILE') ?: '/var/lib/windowsbuilds/microsoft-releases.json';
         clearstatcache(true, $path);
         $key = $path . ':' . (@filemtime($path) ?: 0) . ':' . (@filesize($path) ?: 0);
@@ -51,6 +77,17 @@ class ReleaseClassifier
         return $entry;
     }
 
+    private static function windows11RangeTag(string $base): ?string
+    {
+        if (ctype_digit($base)) {
+            $num = (int) $base;
+            if ($num >= 29500 && $num <= 29999) {
+                return '27H2';
+            }
+        }
+        return null;
+    }
+
     public static function versionTag(string $family, string $title, string $build): ?string
     {
         $public = self::publicBuild($family, $build);
@@ -58,26 +95,44 @@ class ReleaseClassifier
         $catalog = self::catalog();
         $flights = $family === 'windows11' ? ($catalog['sources']['flights']['flights'][$build] ?? []) : [];
         if ($flights) {
-            return $flights[count($flights) - 1]['tag'];
+            $flightTag = $flights[count($flights) - 1]['tag'] ?? null;
+            if ($flightTag !== null && $flightTag !== '') {
+                return $flightTag;
+            }
         }
         $bases = self::baseTags($family);
-        $mapped = $bases[self::baseOf($build)] ?? null;
-        if ($mapped !== null || $family === 'windowsserver') {
+        $base = self::baseOf($build);
+        $mapped = $bases[$base] ?? null;
+        if ($mapped !== null) {
             return $mapped;
+        }
+        if ($family === 'windows11') {
+            $rangeTag = self::windows11RangeTag($base);
+            if ($rangeTag !== null) {
+                return $rangeTag;
+            }
+        }
+        if ($family === 'windowsserver') {
+            return null;
         }
         return preg_match('/\b(\d{2}H[12])\b/i', $title, $m) ? strtoupper($m[1]) : null;
     }
 
     private const FALLBACK_BASES = [
-        'windows11' => ['26300' => '26H2', '28000' => '26H1', '26200' => '25H2', '26100' => '24H2', '22631' => '23H2', '22621' => '22H2', '22000' => '21H2'],
+        'windows11' => [
+            '28120' => '26H1', '28020' => '26H1', '28000' => '26H1',
+            '26340' => '26H2', '26320' => '26H2', '26300' => '26H2',
+            '26200' => '25H2', '26100' => '24H2', '22631' => '23H2', '22621' => '22H2', '22000' => '21H2',
+        ],
         'windows10' => ['19045' => '22H2', '19044' => '21H2', '19043' => '21H1', '19042' => '20H2', '19041' => '2004'],
         'windowsserver' => ['26100' => '2025', '20348' => '2022', '17763' => '2019', '14393' => '2016'],
     ];
 
-    /** Base build => version tag, from the catalog, else the built-in map. */
+    /** Base build => version tag, from the catalog overlaid on built-in fallbacks. */
     public static function baseTags(string $family): array
     {
-        return self::catalog()['sources'][$family]['bases'] ?? (self::FALLBACK_BASES[$family] ?? []);
+        // Union (+), not array_merge(): PHP reindexes numeric string keys like "26300".
+        return (self::catalog()['sources'][$family]['bases'] ?? []) + (self::FALLBACK_BASES[$family] ?? []);
     }
 
     /**
@@ -88,14 +143,20 @@ class ReleaseClassifier
      */
     public static function routableLineTags(string $family): array
     {
-        $tags = array_merge(self::lineTags($family), array_map('strval', array_values(self::baseTags($family))));
+        $extra = $family === 'windows11' ? ['27H2'] : [];
+        $tags = array_merge(self::lineTags($family), array_map('strval', array_values(self::baseTags($family))), $extra);
         return array_values(array_unique($tags));
     }
 
     public static function lineTags(string $family): array
     {
         $path = getenv('BUILD_LINES_FILE') ?: '/web/fastapi_app/data/build_lines.json';
-        $baseline = json_decode(@file_get_contents($path) ?: '{}', true) ?: [];
+        $key = $path . ':' . (@filemtime($path) ?: 0);
+        if ($key !== self::$linesKey) {
+            self::$linesData = json_decode(@file_get_contents($path) ?: '{}', true) ?: [];
+            self::$linesKey = $key;
+        }
+        $baseline = self::$linesData;
         // Sources disagree on shape: client families key lines by tag in both
         // files, while the server baseline is a plain list of tags. Collect
         // string keys and string values alike; array_keys() alone turned the

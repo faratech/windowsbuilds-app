@@ -18,12 +18,36 @@ export interface DownloadTarget {
   label: string;
 }
 
+const KB_RE = /\b(KB\d{6,8})\b/i;
+const SETUP_PACKAGE_RE = /\bOOBE\b|setup dynamic|safe ?os/i;
+
 /**
  * Direct download for a single build, or `null` when none exists.
- * Windows resolves through UUP Dump; Edge uses its first published artifact.
+ * .NET Framework updates with a KB route to Microsoft Update Catalog because
+ * UUP Dump's `selectlang.php` reports "No downloads available" for non-ISO
+ * packages; KB-less .NET and OOBE/Setup updates use UUP Dump's file browser.
+ * Full OS builds use `selectlang.php`; Edge uses its first published artifact.
  */
 export function downloadTarget(build: BuildRecord): DownloadTarget | null {
   if (isWindowsBuild(build)) {
+    const title = build.title || '';
+    const isDotnet = build.kind === 'dotnet' || /\.net/i.test(title);
+    if (isDotnet) {
+      const kbMatch = KB_RE.exec(title);
+      if (kbMatch) {
+        return {
+          url: `https://www.catalog.update.microsoft.com/Search.aspx?q=${kbMatch[1].toUpperCase()}`,
+          label: 'Download from Microsoft Update Catalog',
+        };
+      }
+    }
+    if (!build.uuid) return null;
+    if (isDotnet || SETUP_PACKAGE_RE.test(title)) {
+      return {
+        url: `https://uupdump.net/findfiles.php?id=${encodeURIComponent(build.uuid)}`,
+        label: 'Browse files on UUP Dump',
+      };
+    }
     return {
       url: `https://uupdump.net/selectlang.php?id=${encodeURIComponent(build.uuid)}`,
       label: 'Download from UUP Dump',

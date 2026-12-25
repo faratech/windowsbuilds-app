@@ -26,6 +26,16 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const [ripples, setRipples] = React.useState<{ x: number; y: number; id: number }[]>([]);
+  const rippleIdRef = React.useRef(0);
+  const timersRef = React.useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  React.useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      for (const timer of timers) clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
 
   const variants = {
     primary:
@@ -35,13 +45,13 @@ export const Button: React.FC<ButtonProps> = ({
     accent:
       'bg-accent hover:bg-blue-700 active:bg-blue-900 text-white card-shadow',
     ghost:
-      'bg-transparent hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300',
+      'bg-transparent hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white text-gray-700 dark:text-gray-300',
     outline:
-      'bg-transparent border border-gray-300 dark:border-gray-600 hover:border-blue-500 hover:text-blue-600 dark:hover:border-blue-400 text-gray-700 dark:text-gray-300',
+      'bg-transparent border border-gray-300 dark:border-gray-600 hover:border-blue-500 hover:text-blue-600 dark:hover:border-blue-400 dark:hover:text-blue-300 text-gray-700 dark:text-gray-300',
     gradient:
       'bg-blue-500 hover:bg-blue-600 active:bg-blue-900 text-white card-shadow',
     glass:
-      'glass text-gray-800 dark:text-gray-100 hover:border-blue-500',
+      'glass text-gray-800 dark:text-gray-100 hover:border-blue-500 dark:hover:border-blue-400 dark:hover:text-white',
   };
 
   const sizes = {
@@ -57,11 +67,14 @@ export const Button: React.FC<ButtonProps> = ({
       const rect = e.currentTarget.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      const id = Date.now();
-      setRipples([...ripples, { x, y, id }]);
-      setTimeout(() => {
+      rippleIdRef.current += 1;
+      const id = rippleIdRef.current;
+      setRipples((prev) => [...prev, { x, y, id }]);
+      const timer = setTimeout(() => {
+        timersRef.current.delete(timer);
         setRipples((prev) => prev.filter((r) => r.id !== id));
       }, 600);
+      timersRef.current.add(timer);
     }
     onClick?.(e);
   };
@@ -84,13 +97,13 @@ export const Button: React.FC<ButtonProps> = ({
       {...props}
     >
       {/* Ripple effect */}
-      {ripples.map((ripple) => (
+      {ripples.map((item) => (
         <span
-          key={ripple.id}
+          key={item.id}
           className="absolute bg-white/30 rounded-full animate-ripple"
           style={{
-            left: ripple.x,
-            top: ripple.y,
+            left: item.x,
+            top: item.y,
             width: '2px',
             height: '2px',
             transform: 'translate(-50%, -50%)',

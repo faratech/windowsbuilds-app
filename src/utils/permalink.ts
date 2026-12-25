@@ -14,8 +14,12 @@ const FAMILY_LABEL: Record<WindowsFamily, string> = {
 };
 
 const CLIENT_BASE_TAGS: Record<string, string> = {
-  '26300': '26H2',
+  '28120': '26H1',
+  '28020': '26H1',
   '28000': '26H1',
+  '26340': '26H2',
+  '26320': '26H2',
+  '26300': '26H2',
   '26200': '25H2',
   '26100': '24H2',
   '22631': '23H2',
@@ -26,6 +30,11 @@ const CLIENT_BASE_TAGS: Record<string, string> = {
   '19042': '20H2',
   '19041': '2004',
 };
+
+function is27H2FutureBase(base: string): boolean {
+  const n = Number(base);
+  return /^\d{5}$/.test(base) && n >= 29500 && n <= 29999;
+}
 
 const SERVER_BASE_TAGS: Record<string, string> = {
   '26100': '2025',
@@ -57,7 +66,8 @@ export function versionTag(title: string | undefined, build: string | undefined,
   if (family === 'windowsserver') {
     return SERVER_BASE_TAGS[base] ?? null;
   }
-  return CLIENT_BASE_TAGS[base] ?? (m ? m[1].toUpperCase() : null);
+  const rangeTag = family === 'windows11' && is27H2FutureBase(base) ? '27H2' : null;
+  return CLIENT_BASE_TAGS[base] ?? rangeTag ?? (m ? m[1].toUpperCase() : null);
 }
 
 export function buildNumberOf(build: BuildRecord): string {

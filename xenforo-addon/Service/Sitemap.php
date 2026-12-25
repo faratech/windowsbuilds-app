@@ -59,7 +59,7 @@ class Sitemap extends AbstractService
     protected function getPermalinkEntries(): array
     {
         $families = [
-            'windows11'     => ['label' => 'Windows 11',     'lines' => ['26h2', '26h1', '25h2', '24h2', '23h2', '22h2']],
+            'windows11'     => ['label' => 'Windows 11',     'lines' => ['27h2', '26h2', '26h1', '25h2', '24h2', '23h2', '22h2']],
             'windows10'     => ['label' => 'Windows 10',     'lines' => ['22h2', '21h2', '21h1']],
             'windowsserver' => ['label' => 'Windows Server', 'lines' => ['2025', '2022', '2019']],
         ];

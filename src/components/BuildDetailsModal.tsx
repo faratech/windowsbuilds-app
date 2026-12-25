@@ -255,7 +255,7 @@ export const BuildDetailsModal: React.FC<BuildDetailsModalProps> = ({ build, isO
                 href={OFFICE_DOWNLOAD_CENTER}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                className="inline-flex items-center gap-2 text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline font-medium"
               >
                 Open the Microsoft 365 Download Center
                 <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">

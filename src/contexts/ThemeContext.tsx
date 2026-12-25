@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useLayoutEffect } from 'react';
+import React, { createContext, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { themes, type Theme } from '../styles/theme';
 
 type ThemeMode = 'light' | 'dark' | 'system';
@@ -152,30 +152,35 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     applyThemeMode(actualMode);
   }, [actualMode]);
 
-  const handleSetThemeMode = (mode: ThemeMode) => {
+  const handleSetThemeMode = useCallback((mode: ThemeMode) => {
     setThemeMode(mode);
     localStorage.setItem('themeMode', mode);
-  };
+  }, []);
 
-  const toggleTheme = () => {
-    const modes: ThemeMode[] = ['light', 'dark', 'system'];
-    const currentIndex = modes.indexOf(themeMode);
-    const nextIndex = (currentIndex + 1) % modes.length;
-    handleSetThemeMode(modes[nextIndex]);
-  };
+  const toggleTheme = useCallback(() => {
+    setThemeMode((current) => {
+      const modes: ThemeMode[] = ['light', 'dark', 'system'];
+      const next = modes[(modes.indexOf(current) + 1) % modes.length];
+      localStorage.setItem('themeMode', next);
+      return next;
+    });
+  }, []);
 
   const theme = themes[actualMode];
 
+  const value = useMemo<ThemeContextType>(
+    () => ({
+      theme,
+      themeMode,
+      actualMode,
+      setThemeMode: handleSetThemeMode,
+      toggleTheme,
+    }),
+    [theme, themeMode, actualMode, handleSetThemeMode, toggleTheme],
+  );
+
   return (
-    <ThemeContext.Provider
-      value={{
-        theme,
-        themeMode,
-        actualMode,
-        setThemeMode: handleSetThemeMode,
-        toggleTheme,
-      }}
-    >
+    <ThemeContext.Provider value={value}>
       {children}
     </ThemeContext.Provider>
   );

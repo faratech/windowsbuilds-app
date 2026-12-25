@@ -190,56 +190,69 @@ class LatestBuilds
         }
 
         $allBuilds = $response['response']['builds'] ?? [];
-        $filteredBuilds = array_filter($allBuilds, function($build) use ($version, $arch, $month, $year, $useRolling) {
-            // Per-record guards: one malformed upstream record must not TypeError
-            // the whole SSR list into an empty page.
-            if (!is_array($build) || !isset($build['title']) || !is_string($build['title'])) {
-                return false;
-            }
-            if (!isset($build['created']) || !is_numeric($build['created'])) {
-                return false;
-            }
+        $filteredBuilds = [];
+        $rollingMode = $useRolling && ($month === 'Last 30 Days' || ($month === '' && $year === ''));
+        $rollingCutoff = $rollingMode ? gmdate('Y-m-d', time() - (30 * 24 * 60 * 60)) : '';
 
-            $versionMatch = stripos($build['title'], $version) !== false;
-            $archMatch = isset($build['arch']) && $build['arch'] === $arch;
+        ReleaseClassifier::pinCatalog();
+        try {
+            foreach ($allBuilds as $build) {
+                // Per-record guards: one malformed upstream record must not TypeError
+                // the whole SSR list into an empty page.
+                if (!is_array($build) || !isset($build['title']) || !is_string($build['title'])) {
+                    continue;
+                }
+                if (!isset($build['created']) || !is_numeric($build['created'])) {
+                    continue;
+                }
+                if (stripos($build['title'], $version) === false) {
+                    continue;
+                }
+                if (!isset($build['arch']) || $build['arch'] !== $arch) {
+                    continue;
+                }
 
-            if (!$versionMatch || !$archMatch) {
-                return false;
+                $rawTitle = $build['title'];
+                $bNumber = self::extractBuildNumber($rawTitle);
+                $number = $build['build'] ?? $bNumber;
+                $created = $build['created'];
+                // $build['created'] is still the epoch here (reformatted below), so the
+                // date-aware Experimental/Canary cutover sees the real timestamp.
+                $cls = ReleaseClassifier::classifyWindows($rawTitle, $number, $created);
+                $releaseDate = self::publicReleaseDate($rawTitle, $number, $cls['kind']);
+                $day = $releaseDate ?? gmdate('Y-m-d', (int) $created);
+
+                if ($rollingMode) {
+                    if ($day < $rollingCutoff) {
+                        continue;
+                    }
+                    $filed = strtotime($day . 'T00:00:00Z');
+                } else {
+                    $filed = strtotime($day . 'T00:00:00Z');
+                    if (($month && $month !== 'All' && gmdate('F', $filed) !== $month)
+                        || ($year && $year !== 'All' && gmdate('Y', $filed) !== $year)) {
+                        continue;
+                    }
+                }
+
+                $build['title'] = self::normalizeBuildTitle($rawTitle, $bNumber);
+                $build['build_number'] = $bNumber;
+                $build['build_type'] = $cls['build_type'];
+                $build['branch'] = $cls['branch_sublabel'];
+                $build['kind'] = $cls['kind'];
+                $build['status'] = $cls['status'];
+                $family = self::familyOf($rawTitle);
+                $build['version_tag'] = ReleaseClassifier::versionTag($family, $rawTitle, $number);
+                $build['release_date'] = $releaseDate;
+                $build['created_timestamp'] = $created;
+                $build['created'] = gmdate('F j, Y', (int) $created);
+                $build['month'] = gmdate('F', $filed);
+                $build['year'] = gmdate('Y', $filed);
+                $filteredBuilds[] = $build;
             }
-
-            // Use rolling 30-day filter if enabled, otherwise use calendar month/year.
-            $day = self::filterDay($build);
-            if ($useRolling && ($month === 'Last 30 Days' || ($month === '' && $year === ''))) {
-                return $day >= gmdate('Y-m-d', time() - (30 * 24 * 60 * 60));
-            }
-            $filed = strtotime($day . 'T00:00:00Z');
-            return (!$month || $month === 'All' || gmdate('F', $filed) === $month)
-                && (!$year || $year === 'All' || gmdate('Y', $filed) === $year);
-        });
-
-        foreach ($filteredBuilds as &$build) {
-            $filed = strtotime(self::filterDay($build) . 'T00:00:00Z');
-            $rawTitle = $build['title'];
-            $bNumber = self::extractBuildNumber($rawTitle);
-            $build['title'] = self::normalizeBuildTitle($rawTitle, $bNumber);
-            $build['build_number'] = $bNumber;
-            // $build['created'] is still the epoch here (reformatted below), so the
-            // date-aware Experimental/Canary cutover sees the real timestamp.
-            $cls = ReleaseClassifier::classifyWindows($rawTitle, $build['build'] ?? $bNumber, $build['created'] ?? null);
-            $build['build_type'] = $cls['build_type'];
-            $build['branch'] = $cls['branch_sublabel'];
-            $build['kind'] = $cls['kind'];
-            $build['status'] = $cls['status'];
-            $family = self::familyOf($rawTitle);
-            $build['version_tag'] = ReleaseClassifier::versionTag($family, $rawTitle, $build['build'] ?? $bNumber);
-            $build['release_date'] = self::publicReleaseDate($rawTitle, $build['build'] ?? $bNumber, $cls['kind']);
-            $created = $build['created'];
-            $build['created_timestamp'] = $created;
-            $build['created'] = gmdate('F j, Y', $created);
-            $build['month'] = gmdate('F', $filed);
-            $build['year'] = gmdate('Y', $filed);
+        } finally {
+            ReleaseClassifier::unpinCatalog();
         }
-        unset($build);
 
         return [
             'builds' => $filteredBuilds,

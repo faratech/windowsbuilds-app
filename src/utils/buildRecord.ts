@@ -5,6 +5,16 @@
 
 import { isEdgeBuild, isWindowsBuild, type BuildRecord } from './typeGuards';
 import { buildTimestamp, parseBuildDate } from './dates';
+import { versionTag, windowsFamily } from './permalink';
+
+// Empty strings and 0 are absent values, not dates: fall through to the
+// next field that actually parses instead of masking it with `??`.
+function firstValid(...values: Array<string | number | null | undefined>): string | number | undefined {
+  return (
+    values.find((v): v is string | number => v !== undefined && v !== null && v !== '' && v !== 0 && parseBuildDate(v) !== null) ??
+    values.find((v): v is string | number => v !== undefined && v !== null && v !== '' && v !== 0)
+  );
+}
 
 /**
  * Product a record belongs to. These exact strings are also the `build_type`
@@ -33,7 +43,12 @@ export function buildKey(build: BuildRecord, index: number): string {
 
 export function buildSearchText(build: BuildRecord): string {
   if (isWindowsBuild(build)) {
-    return [build.title, build.build_number, build.build, build.arch, build.build_type, build.version_tag, build.branch]
+    const number = build.build_number || build.build;
+    const family = build.version_tag === undefined ? windowsFamily(build.title) : null;
+    const tag = build.version_tag !== undefined
+      ? build.version_tag
+      : (family ? versionTag(build.title, number, family) : null);
+    return [build.title, build.build_number, build.build, build.arch, build.build_type, tag, build.branch]
       .filter(Boolean).join(' ');
   }
   if (isEdgeBuild(build)) {
@@ -52,11 +67,6 @@ export function comparableVersion(build: BuildRecord): string {
 
 /** Raw date field for a record, in whatever shape its endpoint emits. */
 export function buildDateValue(build: BuildRecord): string | number | undefined {
-  // Empty strings and 0 are absent values, not dates: fall through to the
-  // next field that actually parses instead of masking it with `??`.
-  const firstValid = (...values: Array<string | number | null | undefined>): string | number | undefined =>
-    values.find((v): v is string | number => v !== undefined && v !== null && v !== '' && v !== 0 && parseBuildDate(v) !== null) ??
-    values.find((v): v is string | number => v !== undefined && v !== null && v !== '' && v !== 0);
   if (isWindowsBuild(build)) return firstValid(build.release_date, build.created_timestamp, build.created);
   if (isEdgeBuild(build)) return build.PublishedTime;
   return firstValid(build.created_timestamp, build.releaseDate, build.release_date);
@@ -76,10 +86,16 @@ export function buildTime(build: BuildRecord): number {
   return buildTimestamp(isWindowsBuild(build) ? (build.created_timestamp ?? build.created) : buildDateValue(build));
 }
 
-/** Numeric-segment-aware compare, so `26200.1` sorts above `26100.9999`. */
-export function compareVersions(a: string, b: string): number {
-  const aParts = a.split(/\D+/).filter(Boolean).map(Number);
-  const bParts = b.split(/\D+/).filter(Boolean).map(Number);
+export function parseVersionParts(version: string): number[] {
+  return version.split(/\D+/).filter(Boolean).map(Number);
+}
+
+export function compareParsedVersions(
+  aParts: number[],
+  bParts: number[],
+  aRaw: string,
+  bRaw: string,
+): number {
   const length = Math.max(aParts.length, bParts.length);
 
   for (let index = 0; index < length; index += 1) {
@@ -87,5 +103,10 @@ export function compareVersions(a: string, b: string): number {
     if (diff !== 0) return diff;
   }
 
-  return a.localeCompare(b);
+  return aRaw.localeCompare(bRaw);
+}
+
+/** Numeric-segment-aware compare, so `26200.1` sorts above `26100.9999`. */
+export function compareVersions(a: string, b: string): number {
+  return compareParsedVersions(parseVersionParts(a), parseVersionParts(b), a, b);
 }

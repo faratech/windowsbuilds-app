@@ -284,11 +284,19 @@
                 <p class="wbb-lineNote wbb-lineNote--dotnet"><xf:fa icon="fa-cube" /> This is a .NET Framework package for {$b.family_label} {$b.tag}, not an operating-system build. Its history below lists other .NET packages on the {$b.base} base.</p>
             </xf:if>
             <div class="wbb-actions">
-                <xf:foreach loop="$b.records" value="$rec">
-                    <xf:if is="$rec.download_url">
-                        <a class="button button--primary wbb-btn" href="{$rec.download_url}" target="_blank" rel="noopener nofollow"><span class="button-text"><xf:fa icon="fa-download" /> Download {$rec.arch}<span class="u-srOnly"> — build {$b.build} from UUP Dump, opens in a new tab</span></span></a>
-                    </xf:if>
-                </xf:foreach>
+                <xf:if is="$b.is_dotnet AND $b.kb AND $b.records.0.download_url">
+                    <a class="button button--primary wbb-btn" href="{$b.records.0.download_url}" target="_blank" rel="noopener nofollow"><span class="button-text"><xf:fa icon="fa-download" /> Download {$b.kb}<span class="u-srOnly"> — from Microsoft Update Catalog, opens in a new tab</span></span></a>
+                <xf:else />
+                    <xf:foreach loop="$b.records" value="$rec">
+                        <xf:if is="$rec.download_url">
+                            <xf:if is="$b.is_dotnet">
+                                <a class="button button--primary wbb-btn" href="{$rec.download_url}" target="_blank" rel="noopener nofollow"><span class="button-text"><xf:fa icon="fa-download" /> Browse {$rec.arch} files<span class="u-srOnly"> — build {$b.build} from UUP Dump, opens in a new tab</span></span></a>
+                            <xf:else />
+                                <a class="button button--primary wbb-btn" href="{$rec.download_url}" target="_blank" rel="noopener nofollow"><span class="button-text"><xf:fa icon="fa-download" /> Download {$rec.arch}<span class="u-srOnly"> — build {$b.build} from UUP Dump, opens in a new tab</span></span></a>
+                            </xf:if>
+                        </xf:if>
+                    </xf:foreach>
+                </xf:if>
                 <xf:if is="$b.tag_url"><a class="button wbb-btn" href="{$b.tag_url}"><span class="button-text">All {$b.tag} builds</span></a></xf:if>
                 <a class="button wbb-btn" href="{$b.api_url}" rel="nofollow"><span class="button-text"><xf:fa icon="fa-code" /> JSON<span class="u-srOnly"> — this build from the builds API</span></span></a>
             </div>
@@ -478,7 +486,7 @@
 
             <section class="block" aria-labelledby="wbb-history-h">
                 <div class="block-container">
-                    <h2 class="block-header" id="wbb-history-h">History <span class="wbb-muted">&mdash; base {$b.base}<xf:if is="$b.is_dotnet"> (.NET)</xf:if></span></h2>
+                    <h2 class="block-header" id="wbb-history-h">History <span class="wbb-muted">&mdash; <xf:if is="$b.tag AND $b.base >= 29500 AND $b.base <= 29999">{$b.tag}<xf:else />base {$b.base}</xf:if><xf:if is="$b.is_dotnet"> (.NET)</xf:if></span></h2>
                     <div class="block-body block-row">
                         <ol class="wbb-list wbb-list--compact">
                             <xf:foreach loop="$b.related.history" value="$h">
@@ -593,9 +601,12 @@
     --wbb-muted: light-dark(#5b6470, #c2c9d2);
     --wbb-accent: #1d5fb4;
     --wbb-accent: light-dark(#1d5fb4, #8fc1ff);
+    --wbb-accent-hover: #0d4790;
+    --wbb-accent-hover: light-dark(#0d4790, #bddcff);
     --wbb-hero-tint: rgba(29, 95, 180, .08);
     --wbb-hero-tint: light-dark(rgba(29, 95, 180, .08), rgba(143, 193, 255, .10));
 }
+.wbb a:not(.button):hover { color: var(--wbb-accent-hover); }
 .wbb--release { --wbb-hero-tint: rgba(16, 140, 88, .10); --wbb-hero-tint: light-dark(rgba(16, 140, 88, .10), rgba(74, 222, 128, .09)); }
 .wbb--preview { --wbb-hero-tint: rgba(109, 79, 194, .10); --wbb-hero-tint: light-dark(rgba(109, 79, 194, .10), rgba(185, 164, 255, .10)); }
 .wbb--beta { --wbb-hero-tint: rgba(180, 83, 9, .10); --wbb-hero-tint: light-dark(rgba(180, 83, 9, .10), rgba(251, 191, 36, .10)); }
@@ -981,11 +992,14 @@ linkable one. Articles that name only CVEs get the vulnerabilities card on its o
     --wbbu-muted: light-dark(#5b6470, #b3bac4);
     --wbbu-accent: #1d5fb4;
     --wbbu-accent: light-dark(#1d5fb4, #8fc1ff);
+    --wbbu-accent-hover: #0d4790;
+    --wbbu-accent-hover: light-dark(#0d4790, #bddcff);
     --wbbu-line: rgba(0, 0, 0, .10);
     --wbbu-line: light-dark(rgba(0, 0, 0, .10), rgba(255, 255, 255, .14));
     --wbbu-tint: rgba(29, 95, 180, .06);
     --wbbu-tint: light-dark(rgba(29, 95, 180, .06), rgba(143, 193, 255, .08));
 }
+.wbbUpdate a:hover { color: var(--wbbu-accent-hover); }
 
 .wbbUpdate .wf-sideCard-head { display: flex; align-items: center; gap: 8px; }
 

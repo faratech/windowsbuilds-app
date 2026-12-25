@@ -37,4 +37,24 @@ describe('stylesheet on a forum page', () => {
     expect(rules.find((rule) => rule.css.includes('margin: 0;') && rule.css.includes('box-sizing'))?.layer).toBe('base');
     expect(rules.find((rule) => rule.selector.includes('.space-y-4'))?.layer).toBeUndefined();
   });
+
+  it('keeps unstyled links inheriting color and overrides dark XF link hover variables', () => {
+    const linkRule = rules.find((rule) => rule.selector.includes('a:not([class*="text-"])'));
+    expect(linkRule).toMatchObject({ layer: undefined, css: expect.stringContaining('color: inherit') });
+    expect(linkRule?.selector).toContain(':hover');
+    const xfVarRule = rules.find((rule) => rule.css.includes('--xf-linkHoverColor'));
+    expect(xfVarRule).toMatchObject({ layer: undefined });
+    expect(xfVarRule?.selector).toContain('[data-wf-theme="dark"]');
+  });
+
+  it('pairs light hover text utilities with dark:hover:text-* counterparts', () => {
+    for (const [light, dark] of [
+      ['.hover\\:text-blue-600:hover', '.dark\\:hover\\:text-blue-300'],
+      ['.hover\\:text-blue-700:hover', '.dark\\:hover\\:text-blue-200'],
+      ['.hover\\:text-gray-900:hover', '.dark\\:hover\\:text-white'],
+    ]) {
+      expect(rules.some((rule) => rule.selector.includes(light))).toBe(true);
+      expect(rules.some((rule) => rule.selector.includes(dark))).toBe(true);
+    }
+  });
 });

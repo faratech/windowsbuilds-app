@@ -20,7 +20,7 @@ export const QuickFilterBar: React.FC<QuickFilterBarProps> = ({ activeChannel, o
 
   const chip = 'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors';
   const on = 'border-gray-900 bg-gray-900 text-white dark:border-white dark:bg-white dark:text-gray-900';
-  const off = 'border-gray-300 bg-white text-gray-800 hover:border-gray-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200';
+  const off = 'border-gray-300 bg-white text-gray-800 hover:border-gray-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-gray-400 dark:hover:text-white';
 
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by release channel">

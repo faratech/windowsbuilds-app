@@ -96,4 +96,33 @@ describe('release metadata', () => {
     expect(versionTag('Windows 11 Insider Preview 26H1', '29671.1000', 'windows11', null)).toBeNull();
     expect(versionTag('Windows Server 2016 (1803)', '17134.1345', 'windowsserver')).toBeNull();
   });
+
+  it('maps Windows 11 27H2 Future Platforms (29500-29999) and Insider sub-bases', () => {
+    expect(versionTag('Windows 11 Insider Preview 29531.1000 (rs_prerelease)', '29531.1000', 'windows11')).toBe('27H2');
+    expect(versionTag('Windows 11 Insider Preview 29728.1002 (rs_prerelease)', '29728.1002', 'windows11')).toBe('27H2');
+    expect(versionTag('Windows Server Insider Preview 29716.1001 (rs_flight)', '29716.1001', 'windowsserver')).toBeNull();
+    expect(versionTag('Windows 11 Insider Preview (30999.1)', '30999.1', 'windows11')).toBeNull();
+    expect(versionTag('Windows 11 Insider Preview (26320.10270)', '26320.10270', 'windows11')).toBe('26H2');
+    expect(versionTag('Windows 11 Insider Preview (26340.10280)', '26340.10280', 'windows11')).toBe('26H2');
+    expect(versionTag('Windows 11 Insider Preview (28020.3805)', '28020.3805', 'windows11')).toBe('26H1');
+    expect(versionTag('Windows 11 Insider Preview (28120.3816)', '28120.3816', 'windows11')).toBe('26H1');
+    expect(buildSearchText({
+      ...build,
+      title: 'Windows 11 Insider Preview 29728.1002 (rs_prerelease)',
+      build: '29728.1002',
+    })).toContain('27H2');
+  });
+
+  it('renders 27H2 as Coming next / Insider only when there is no public release', () => {
+    const [row] = lineRows([{
+      ...line,
+      tag: '27H2',
+      status: 'preview',
+      latest_public: null,
+      latest: { ...line.latest, build: '29728.1002', url: '/builds/windows11/29728.1002/' },
+    }]);
+    expect(row.name).toBe('27H2');
+    expect(row.status).toBe('Coming next');
+    expect(row.number).toBe('Insider only');
+  });
 });

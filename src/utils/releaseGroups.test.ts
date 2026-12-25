@@ -100,7 +100,7 @@ describe('groupReleases', () => {
 
   it('keeps pre-release builds apart, named by channel', () => {
     const pre = days[1].groups.find((g) => g.kind === 'prerelease');
-    expect(pre?.title).toMatch(/^Experimental channel/);
+    expect(pre?.title).toBe('Experimental channel · 27H2');
   });
 
   it('filters by kind and maps records back to their resolved kind', () => {

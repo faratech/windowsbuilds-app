@@ -284,7 +284,12 @@ function edgeGroups(builds: BuildRecord[], day: string): ReleaseGroup[] {
   for (const b of builds) {
     if (!isEdgeBuild(b)) continue;
     const key = `${b.Product}:${b.Version}`;
-    groups.set(key, [...(groups.get(key) ?? []), b]);
+    let list = groups.get(key);
+    if (!list) {
+      list = [];
+      groups.set(key, list);
+    }
+    list.push(b);
   }
   return [...groups.entries()].map(([key, members]) => {
     const first = members[0];
@@ -315,7 +320,12 @@ function officeGroups(builds: BuildRecord[], day: string): ReleaseGroup[] {
   for (const b of builds) {
     if (!isOfficeBuild(b)) continue;
     const key = `${b.version}:${b.build_number || b.build || ''}`;
-    groups.set(key, [...(groups.get(key) ?? []), b]);
+    let list = groups.get(key);
+    if (!list) {
+      list = [];
+      groups.set(key, list);
+    }
+    list.push(b);
   }
   return [...groups.entries()].map(([key, members]) => {
     const office = members.filter(isOfficeBuild);
@@ -348,7 +358,12 @@ export function groupReleases(builds: BuildRecord[]): ReleaseDay[] {
   for (const b of builds) {
     const day = utcDay(releaseTime(b));
     if (!day) continue;
-    byDay.set(day, [...(byDay.get(day) ?? []), b]);
+    let list = byDay.get(day);
+    if (!list) {
+      list = [];
+      byDay.set(day, list);
+    }
+    list.push(b);
   }
 
   return [...byDay.entries()]

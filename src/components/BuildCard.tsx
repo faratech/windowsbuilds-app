@@ -13,9 +13,11 @@ import { summaryPlainText } from '../utils/markdown';
 interface BuildCardProps {
   build: BuildRecord;
   onClick?: () => void;
+  onSelect?: (build: BuildRecord) => void;
 }
 
-export const BuildCard: React.FC<BuildCardProps> = ({ build, onClick }) => {
+export const BuildCard: React.FC<BuildCardProps> = React.memo(({ build, onClick, onSelect }) => {
+  const handleOpen = onSelect ? () => onSelect(build) : onClick;
   // Derived from the record, never from the active tab: a card must describe
   // the build it was handed even if the tab changes beneath it.
   const product = buildProduct(build);
@@ -27,7 +29,7 @@ export const BuildCard: React.FC<BuildCardProps> = ({ build, onClick }) => {
       case 'windows':
         return (
           <div className="p-3 bg-blue-500 rounded-lg card-shadow">
-            <svg className="w-6 h-6 text-slate-700 dark:text-white" fill="currentColor" viewBox="0 0 24 24">
+            <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
               <path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/>
             </svg>
           </div>
@@ -35,7 +37,7 @@ export const BuildCard: React.FC<BuildCardProps> = ({ build, onClick }) => {
       case 'edge':
         return (
           <div className="p-3 bg-secondary rounded-lg card-shadow">
-            <svg className="w-6 h-6 text-slate-700 dark:text-white" fill="currentColor" viewBox="0 0 24 24">
+            <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
               <path d="M21.86 17.86q.14-.11.28-.24a7.07 7.07 0 0 0 1.64-3.16A6.91 6.91 0 0 0 24 12.5a11.87 11.87 0 0 0-1.46-5.85 12.31 12.31 0 0 0-4-4.24A11.64 11.64 0 0 0 12.5.5a12.63 12.63 0 0 0-6.21 1.58 11.45 11.45 0 0 0-4.38 4.32A12.58 12.58 0 0 0 .5 12.43a11.79 11.79 0 0 0 .87 4.59 11.93 11.93 0 0 0 2.45 3.84 11.46 11.46 0 0 0 3.73 2.53 12.48 12.48 0 0 0 4.74.88A12.36 12.36 0 0 0 17 23.49a11.79 11.79 0 0 0 4.11-2.36c.35-.31.57-.51.71-.65z"/>
             </svg>
           </div>
@@ -78,12 +80,12 @@ export const BuildCard: React.FC<BuildCardProps> = ({ build, onClick }) => {
       variant="default"
       hover
       className="h-full cursor-pointer group"
-      onClick={onClick}
+      onClick={handleOpen}
     >
       <CardHeader>
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <CardTitle className="text-lg group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+            <CardTitle className="text-lg group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
               {permalink ? (
                 // The title is the build's permanent page; the card body still
                 // opens the quick-look modal.
@@ -223,7 +225,7 @@ export const BuildCard: React.FC<BuildCardProps> = ({ build, onClick }) => {
             aria-label={`View details for ${getTitle()}`}
             onClick={(e) => {
               e.stopPropagation();
-              onClick?.();
+              handleOpen?.();
             }}
           >
             View Details
@@ -236,4 +238,5 @@ export const BuildCard: React.FC<BuildCardProps> = ({ build, onClick }) => {
       </CardFooter>
     </Card>
   );
-};
+});
+BuildCard.displayName = 'BuildCard';

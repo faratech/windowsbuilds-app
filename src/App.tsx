@@ -32,10 +32,20 @@ import {
   recordKinds,
   type UpdateKind,
 } from './utils/releaseGroups';import { isWindowsBuild, isEdgeBuild, isOfficeBuild, type BuildRecord } from './utils/typeGuards';
-import { buildKey, buildSearchText, comparableVersion, buildDateValue, compareVersions, releaseTime } from './utils/buildRecord';
+import {
+  buildKey,
+  buildSearchText,
+  comparableVersion,
+  buildDateValue,
+  compareParsedVersions,
+  parseVersionParts,
+  releaseTime,
+} from './utils/buildRecord';
 import { ALL_DATES, MONTH_OPTIONS, fromControls, isRollingMonth, matchesDateFilter } from './utils/dateFilter';
 import { downloadTarget, OFFICE_DOWNLOAD_CENTER } from './utils/downloads';
 import {
+  ARCHITECTURES,
+  PLATFORMS,
   parseUrlFilters,
   serializeUrlFilters,
   SHARED_URL_PARAMS,
@@ -97,6 +107,50 @@ const VIEW_OPTIONS = [
 type ViewMode = (typeof VIEW_OPTIONS)[number]['id'];
 
 const PANEL = 'rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900';
+
+const DOWNLOAD_FILTERS = ['All', 'Download Available', 'No Downloads'] as const;
+
+const EDGE_SORT_OPTIONS = [
+  { value: 'version-desc', label: 'Version high to low' },
+  { value: 'version-asc', label: 'Version low to high' },
+  { value: 'date-desc', label: 'Newest first' },
+  { value: 'date-asc', label: 'Oldest first' },
+] as const;
+
+const DEFAULT_SORT_OPTIONS = [
+  { value: 'build-desc', label: 'Build high to low' },
+  { value: 'build-asc', label: 'Build low to high' },
+  { value: 'date-desc', label: 'Newest first' },
+  { value: 'date-asc', label: 'Oldest first' },
+] as const;
+
+const SECTION_METADATA: Record<TabType, { title: string; description: string; keywords: string }> = {
+  windows11: {
+    title: 'Windows 11 Builds Tracker - Public & Insider Releases',
+    description: 'Track Windows 11 public releases and Insider flights across Experimental, Beta and Release Preview. Version history, support dates, download links, and AI summaries.',
+    keywords: 'Windows 11 builds, Windows 11 27H2, Windows 11 26H2, Windows 11 25H2, Windows 11 24H2, Windows 11 Experimental, Windows 11 Release Preview, Windows 11 Insider, Windows 11 Canary, Windows 11 enablement package',
+  },
+  windows10: {
+    title: 'Windows 10 Builds Tracker - 22H2 & End of Support',
+    description: 'Regular Windows 10 support ended October 14, 2025. Track the Windows 10 22H2 servicing history and Extended Security Updates (ESU).',
+    keywords: 'Windows 10 builds, Windows 10 22H2, Windows 10 end of support, Windows 10 ESU, Windows 10 19045, Windows 10 EOL',
+  },
+  windowsServer: {
+    title: 'Windows Server Builds - Server 2025, 2022 & LTSC',
+    description: 'Track Windows Server builds across LTSC and the Annual Channel, including Windows Server 2025 (26100) and Server 2022. Monitor cumulative updates, hotpatch baselines, and Insider previews.',
+    keywords: 'Windows Server builds, Windows Server 2025, Windows Server 2022, Server LTSC, Server Annual Channel, Server hotpatch, Server Insider',
+  },
+  edge: {
+    title: 'Microsoft Edge Builds - Stable, Beta, Dev & Canary Versions',
+    description: 'Track Microsoft Edge browser builds across all channels. Monitor Stable, Beta, Dev, and Canary releases with download links for all platforms.',
+    keywords: 'Microsoft Edge builds, Edge browser versions, Edge Canary, Edge Dev, Edge Beta, Edge stable, Edge downloads',
+  },
+  office365: {
+    title: 'Office 365 & Microsoft 365 Builds - Updates Tracker',
+    description: 'Monitor Office 365 and Microsoft 365 builds. Track updates for Current Channel, Monthly Enterprise, Semi-Annual channels with version history.',
+    keywords: 'Office 365 builds, Microsoft 365 updates, Office updates, Office version history, Office Current Channel',
+  },
+};
 
 const canonicalPath = (path: string) => path.replace(/\/+$/, '') + '/';
 /** The product a section URL names, or null for the bare landing page. */
@@ -209,35 +263,7 @@ function AppContent() {
       }
       return;
     }
-    const metaData = {
-      windows11: {
-        title: 'Windows 11 Builds Tracker - Public & Insider Releases',
-        description: 'Track Windows 11 public releases and Insider flights across Experimental, Beta and Release Preview. Version history, support dates, download links, and AI summaries.',
-        keywords: 'Windows 11 builds, Windows 11 26H2, Windows 11 25H2, Windows 11 24H2, Windows 11 Experimental, Windows 11 Release Preview, Windows 11 Insider, Windows 11 Canary, Windows 11 enablement package',
-      },
-      windows10: {
-        title: 'Windows 10 Builds Tracker - 22H2 & End of Support',
-        description: 'Regular Windows 10 support ended October 14, 2025. Track the Windows 10 22H2 servicing history and Extended Security Updates (ESU).',
-        keywords: 'Windows 10 builds, Windows 10 22H2, Windows 10 end of support, Windows 10 ESU, Windows 10 19045, Windows 10 EOL',
-      },
-      windowsServer: {
-        title: 'Windows Server Builds - Server 2025, 2022 & LTSC',
-        description: 'Track Windows Server builds across LTSC and the Annual Channel, including Windows Server 2025 (26100) and Server 2022. Monitor cumulative updates, hotpatch baselines, and Insider previews.',
-        keywords: 'Windows Server builds, Windows Server 2025, Windows Server 2022, Server LTSC, Server Annual Channel, Server hotpatch, Server Insider',
-      },
-      edge: {
-        title: 'Microsoft Edge Builds - Stable, Beta, Dev & Canary Versions',
-        description: 'Track Microsoft Edge browser builds across all channels. Monitor Stable, Beta, Dev, and Canary releases with download links for all platforms.',
-        keywords: 'Microsoft Edge builds, Edge browser versions, Edge Canary, Edge Dev, Edge Beta, Edge stable, Edge downloads',
-      },
-      office365: {
-        title: 'Office 365 & Microsoft 365 Builds - Updates Tracker',
-        description: 'Monitor Office 365 and Microsoft 365 builds. Track updates for Current Channel, Monthly Enterprise, Semi-Annual channels with version history.',
-        keywords: 'Office 365 builds, Microsoft 365 updates, Office updates, Office version history, Office Current Channel',
-      },
-    };
-
-    const data = metaData[tab];
+    const data = SECTION_METADATA[tab];
     document.title = `${data.title} | WindowsForum`;
 
     const upsertMeta = (selector: string, create: () => HTMLElement, content: string) => {
@@ -436,10 +462,38 @@ function AppContent() {
   // the main-thread cost on mobile; the rest arrive on "Show more". The cap
   // is keyed to the list's inputs so any filter change starts over without
   // an effect.
-  const listSignature = JSON.stringify([activeTab, filters, platformFilter, downloadFilter, searchQuery, kind, viewMode]);
+  const listSignature = [
+    activeTab,
+    filters.selectedMonth,
+    filters.selectedYear,
+    filters.selectedArch,
+    filters.excludeInsider,
+    filters.buildType ?? '',
+    filters.officeChannel ?? '',
+    filters.sortBy,
+    platformFilter,
+    downloadFilter,
+    searchQuery,
+    kind ?? '',
+    viewMode,
+  ].join('\0');
   const [visible, setVisible] = useState({ signature: listSignature, count: PAGE_SIZE });
   const visibleCount = visible.signature === listSignature ? visible.count : PAGE_SIZE;
   const showMore = () => setVisible({ signature: listSignature, count: visibleCount + PAGE_SIZE });
+
+  const buildIndex = useMemo(() => {
+    const map = new Map<BuildRecord, { searchTextLower: string; time: number; version: string; versionParts: number[] }>();
+    for (const build of builds) {
+      const version = comparableVersion(build);
+      map.set(build, {
+        searchTextLower: buildSearchText(build).toLowerCase(),
+        time: releaseTime(build),
+        version,
+        versionParts: parseVersionParts(version),
+      });
+    }
+    return map;
+  }, [builds]);
 
   const filteredBuilds = useMemo(() => {
     // Anchor relative-date filtering to when the dataset was fetched rather
@@ -449,7 +503,7 @@ function AppContent() {
     const needle = searchQuery.trim().toLowerCase();
 
     const matches = builds.filter((build) => {
-      if (needle && !buildSearchText(build).toLowerCase().includes(needle)) return false;
+      if (needle && !(buildIndex.get(build)?.searchTextLower.includes(needle) ?? false)) return false;
 
       // The channel chips are a *Windows* control — the QuickFilterBar is not
       // even rendered on the Edge/Office tabs. Applying `buildType` to every
@@ -484,18 +538,25 @@ function AppContent() {
     });
 
     return matches.sort((a, b) => {
+      const aMeta = buildIndex.get(a)!;
+      const bMeta = buildIndex.get(b)!;
       switch (activeSortBy) {
         // The date on screen, then the build number: Microsoft dates carry no time.
-        case 'date-desc': return releaseTime(b) - releaseTime(a) || compareVersions(comparableVersion(b), comparableVersion(a));
-        case 'date-asc': return releaseTime(a) - releaseTime(b) || compareVersions(comparableVersion(a), comparableVersion(b));
+        case 'date-desc':
+          return bMeta.time - aMeta.time || compareParsedVersions(bMeta.versionParts, aMeta.versionParts, bMeta.version, aMeta.version);
+        case 'date-asc':
+          return aMeta.time - bMeta.time || compareParsedVersions(aMeta.versionParts, bMeta.versionParts, aMeta.version, bMeta.version);
         case 'version-desc':
-        case 'build-desc': return compareVersions(comparableVersion(b), comparableVersion(a));
+        case 'build-desc':
+          return compareParsedVersions(bMeta.versionParts, aMeta.versionParts, bMeta.version, aMeta.version);
         case 'version-asc':
-        case 'build-asc': return compareVersions(comparableVersion(a), comparableVersion(b));
-        default: return 0;
+        case 'build-asc':
+          return compareParsedVersions(aMeta.versionParts, bMeta.versionParts, aMeta.version, bMeta.version);
+        default:
+          return 0;
       }
     });
-  }, [builds, query.dataUpdatedAt, searchQuery, filters.buildType, effectiveOfficeChannel, platformFilter, downloadFilter, dateFilter, activeSortBy]);
+  }, [builds, buildIndex, query.dataUpdatedAt, searchQuery, filters.buildType, effectiveOfficeChannel, platformFilter, downloadFilter, dateFilter, activeSortBy]);
 
   // Timeline rows merge records that are one release (same KB across 24H2/25H2,
   // one Edge version on five platforms). Kinds are resolved in same-day context,
@@ -520,25 +581,9 @@ function AppContent() {
     return map;
   }, [builds]);
 
-  const architectures = ['amd64', 'arm64', 'x86'];
-  const platforms = ['Windows', 'MacOS', 'Linux', 'Android', 'iOS'];
-  const downloadFilters = ['All', 'Download Available', 'No Downloads'];
   const [currentYear] = useState(() => new Date().getFullYear());
   const years = yearOptions(currentYear);
-
-  const sortOptions = isEdgeTab
-    ? [
-        { value: 'version-desc', label: 'Version high to low' },
-        { value: 'version-asc', label: 'Version low to high' },
-        { value: 'date-desc', label: 'Newest first' },
-        { value: 'date-asc', label: 'Oldest first' },
-      ]
-    : [
-        { value: 'build-desc', label: 'Build high to low' },
-        { value: 'build-asc', label: 'Build low to high' },
-        { value: 'date-desc', label: 'Newest first' },
-        { value: 'date-asc', label: 'Oldest first' },
-      ];
+  const sortOptions = isEdgeTab ? EDGE_SORT_OPTIONS : DEFAULT_SORT_OPTIONS;
 
   const errorMessage = query.error
     ? query.error.message || 'Failed to load builds'
@@ -550,7 +595,7 @@ function AppContent() {
     : '';
   const chipClass = 'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors';
   const chipOn = 'border-gray-900 bg-gray-900 text-white dark:border-white dark:bg-white dark:text-gray-900';
-  const chipOff = 'border-gray-300 bg-white text-gray-800 hover:border-gray-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200';
+  const chipOff = 'border-gray-300 bg-white text-gray-800 hover:border-gray-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-gray-400 dark:hover:text-white';
   const availableKinds = UPDATE_KINDS.filter((k) => (counts.get(k) ?? 0) > 0 || k === kind);
 
   return (
@@ -745,7 +790,7 @@ function AppContent() {
                           className={SELECT_CLASS}
                         >
                           <option value="All">All platforms</option>
-                          {platforms.map((platform) => (
+                          {PLATFORMS.map((platform) => (
                             <option key={platform} value={platform}>{platform}</option>
                           ))}
                         </select>
@@ -755,7 +800,7 @@ function AppContent() {
                           onChange={(e) => setDownloadFilter(e.target.value as DownloadFilter)}
                           className={SELECT_CLASS}
                         >
-                          {downloadFilters.map((filter) => (
+                          {DOWNLOAD_FILTERS.map((filter) => (
                             <option key={filter} value={filter}>{filter === 'All' ? 'With or without download' : filter}</option>
                           ))}
                         </select>
@@ -779,7 +824,7 @@ function AppContent() {
                         onChange={(e) => setFilters({ ...filters, selectedArch: e.target.value })}
                         className={SELECT_CLASS}
                       >
-                        {architectures.map((arch) => (
+                        {ARCHITECTURES.map((arch) => (
                           <option key={arch} value={arch}>{arch === 'amd64' ? 'x64 (amd64)' : arch}</option>
                         ))}
                       </select>
@@ -859,9 +904,9 @@ function AppContent() {
                           <div className={cn(viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4' : 'space-y-2')}>
                             {listBuilds.slice(0, visibleCount).map((build, index) =>
                               viewMode === 'grid' ? (
-                                <BuildCard key={buildKey(build, index)} build={build} onClick={() => setSelectedBuild(build)} />
+                                <BuildCard key={buildKey(build, index)} build={build} onSelect={setSelectedBuild} />
                               ) : (
-                                <BuildListItem key={buildKey(build, index)} build={build} onClick={() => setSelectedBuild(build)} />
+                                <BuildListItem key={buildKey(build, index)} build={build} onSelect={setSelectedBuild} />
                               ),
                             )}
                           </div>
@@ -888,7 +933,7 @@ function AppContent() {
                   href={OFFICE_DOWNLOAD_CENTER}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={cn(PANEL, 'flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-blue-700 dark:text-blue-300 hover:underline')}
+                  className={cn(PANEL, 'flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline')}
                 >
                   Microsoft 365 Download Center
                   <span aria-hidden="true">↗</span>
@@ -902,15 +947,15 @@ function AppContent() {
         <footer className="max-w-[1320px] mx-auto px-4 pt-2 pb-8 text-center space-y-1.5 text-sm text-gray-600 dark:text-gray-400">
           <p>
             Build information courtesy of{' '}
-            <a href="https://uupdump.net" target="_blank" rel="noopener noreferrer" className="text-blue-700 dark:text-blue-300 hover:underline font-medium">
+            <a href="https://uupdump.net" target="_blank" rel="noopener noreferrer" className="text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline font-medium">
               UUPDump.net
             </a>
             {' and Microsoft. Official downloads: '}
-            <a href="https://www.microsoft.com/software-download/windows11" target="_blank" rel="noopener noreferrer" className="text-blue-700 dark:text-blue-300 hover:underline font-medium">
+            <a href="https://www.microsoft.com/software-download/windows11" target="_blank" rel="noopener noreferrer" className="text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline font-medium">
               Windows 11
             </a>
             {' · '}
-            <a href="https://www.microsoft.com/software-download/windows10" target="_blank" rel="noopener noreferrer" className="text-blue-700 dark:text-blue-300 hover:underline font-medium">
+            <a href="https://www.microsoft.com/software-download/windows10" target="_blank" rel="noopener noreferrer" className="text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline font-medium">
               Windows 10
             </a>
           </p>

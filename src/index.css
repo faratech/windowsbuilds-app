@@ -24,6 +24,21 @@
   fill: none;
 }
 
+/* Forum core.less sets unlayered `a` (0,0,1) and `a:hover` (0,1,1) after this
+   stylesheet. Keep links without an explicit text-* utility inheriting their
+   parent's color (0,1,1 / 0,2,1), and override XF's link variables inside
+   dark-mode app roots so guest-cached pages without data-variation="alternate"
+   never flash light-mode blue on hover. */
+:where(#windows-builds-root, .wf-modal-layer) a:not([class*="text-"]),
+:where(#windows-builds-root, .wf-modal-layer) a:not([class*="text-"]):hover {
+  color: inherit;
+}
+
+:where(.dark, [data-wf-theme="dark"]) :where(#windows-builds-root, .wf-modal-layer) {
+  --xf-linkColor: 207, 68%, 66%, 1;
+  --xf-linkHoverColor: 208, 78%, 79%, 1;
+}
+
 :where(#windows-builds-root, .wf-modal-layer) {
   @tailwind utilities source(none);
 }

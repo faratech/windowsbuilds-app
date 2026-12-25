@@ -571,7 +571,7 @@ class Builds extends AbstractController
                 'title'       => 'Windows 11 Builds Tracker - Public & Insider Releases',
                 'heading'     => 'Windows 11 Builds',
                 'description' => 'Track Windows 11 public releases and Insider flights across Experimental, Beta and Release Preview. Version history, support dates, download links, and AI summaries.',
-                'keywords'    => 'Windows 11 builds, Windows 11 25H2, Windows 11 24H2, Windows 11 Experimental, Windows 11 Release Preview, Windows 11 Insider, Windows 11 Canary, Windows 11 enablement package',
+                'keywords'    => 'Windows 11 builds, Windows 11 27H2, Windows 11 26H2, Windows 11 25H2, Windows 11 24H2, Windows 11 Experimental, Windows 11 Release Preview, Windows 11 Insider, Windows 11 Canary, Windows 11 enablement package',
                 'canonical'   => $base . '/windows11/',
             ],
             'windows10' => [
@@ -732,8 +732,15 @@ class Builds extends AbstractController
      */
     protected function buildLinkForBuild(array $build): string
     {
+        $title = (string) ($build['title'] ?? '');
+        $isDotnet = ($build['kind'] ?? null) === 'dotnet' || stripos($title, '.net') !== false;
+        $isSetup = (bool) preg_match('/\bOOBE\b|setup dynamic|safe ?os/i', $title);
+        if ($isDotnet && preg_match('/\b(KB\d{6,8})\b/i', $title, $m)) {
+            return 'https://www.catalog.update.microsoft.com/Search.aspx?q=' . strtoupper($m[1]);
+        }
         if (!empty($build['uuid']) && preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i', (string) $build['uuid'])) {
-            return 'https://uupdump.net/selectlang.php?id=' . urlencode((string) $build['uuid']);
+            $page = ($isDotnet || $isSetup) ? 'findfiles.php' : 'selectlang.php';
+            return 'https://uupdump.net/' . $page . '?id=' . urlencode((string) $build['uuid']);
         }
         foreach ((array) ($build['artifacts'] ?? []) as $artifact) {
             $url = $artifact['url'] ?? '';

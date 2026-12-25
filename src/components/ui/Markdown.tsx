@@ -1,26 +1,27 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { parseSummary, type Segment } from '../../utils/markdown';
 import { isSafeExternalUrl } from '../../utils/downloads';
 import { cn } from '../../utils/cn';
 
-const renderSegments = (segments: Segment[]): React.ReactNode =>
+const renderSegments = (segments: Segment[], prefix: string): React.ReactNode =>
   segments.map((segment, i) => {
+    const key = `${prefix}-${i}-${segment.type}`;
     switch (segment.type) {
       case 'text':
-        return <React.Fragment key={i}>{segment.value}</React.Fragment>;
+        return <React.Fragment key={key}>{segment.value}</React.Fragment>;
       case 'break':
-        return <br key={i} />;
+        return <br key={key} />;
       case 'code':
         return (
           <code
-            key={i}
+            key={key}
             className="rounded bg-gray-100 dark:bg-gray-700 px-1 py-0.5 font-mono text-[0.9em]"
           >
             {segment.value}
           </code>
         );
       case 'bold':
-        return <strong key={i} className="font-semibold">{renderSegments(segment.children)}</strong>;
+        return <strong key={key} className="font-semibold">{renderSegments(segment.children, key)}</strong>;
       case 'link':
         // Summary links are model output: the same HTTPS-only rule as
         // openExternal(), on a real anchor so it keeps keyboard and
@@ -29,16 +30,16 @@ const renderSegments = (segments: Segment[]): React.ReactNode =>
         // running text has to be important.
         return isSafeExternalUrl(segment.url) ? (
           <a
-            key={i}
+            key={key}
             href={segment.url}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="underline! underline-offset-2 break-words"
+            className="text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 underline! underline-offset-2 break-words"
           >
             {segment.label}
           </a>
         ) : (
-          <React.Fragment key={i}>{segment.label}</React.Fragment>
+          <React.Fragment key={key}>{segment.label}</React.Fragment>
         );
     }
   });
@@ -49,10 +50,14 @@ interface MarkdownProps {
 }
 
 /** Inline Markdown (bold, code, links) as elements. See utils/markdown.ts. */
-export const Markdown: React.FC<MarkdownProps> = ({ text, className }) => (
-  <div className={cn('space-y-3', className)}>
-    {parseSummary(text).map((paragraph, i) => (
-      <p key={i}>{renderSegments(paragraph)}</p>
-    ))}
-  </div>
-);
+export const Markdown: React.FC<MarkdownProps> = ({ text, className }) => {
+  const paragraphs = useMemo(() => parseSummary(text), [text]);
+  return (
+    <div className={cn('space-y-3', className)}>
+      {paragraphs.map((paragraph, i) => {
+        const key = `p-${i}-${paragraph[0]?.type ?? 'empty'}`;
+        return <p key={key}>{renderSegments(paragraph, key)}</p>;
+      })}
+    </div>
+  );
+};

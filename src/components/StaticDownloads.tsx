@@ -20,9 +20,18 @@ const ARCH_LABEL: Record<string, string> = { x64: 'x64', arm64: 'Arm64' };
 /** One card per media item; the x64/Arm64 variants become buttons on it. */
 function groupByTitle(downloads: StaticDownload[]): StaticDownload[][] {
   const groups = new Map<string, StaticDownload[]>();
-  for (const d of downloads) groups.set(d.title, [...(groups.get(d.title) ?? []), d]);
+  for (const d of downloads) {
+    let list = groups.get(d.title);
+    if (!list) {
+      list = [];
+      groups.set(d.title, list);
+    }
+    list.push(d);
+  }
   return [...groups.values()];
 }
+
+const GROUPED_STATIC_DOWNLOADS = groupByTitle(STATIC_DOWNLOADS);
 
 export function StaticDownloads() {
   const stale = isStaticDownloadsStale();
@@ -44,7 +53,7 @@ export function StaticDownloads() {
         </p>
       )}
       <ul className="mt-3 space-y-2.5 list-none">
-        {groupByTitle(STATIC_DOWNLOADS).map((variants) => {
+        {GROUPED_STATIC_DOWNLOADS.map((variants) => {
           const first = variants[0];
           return (
             <li key={first.title} className="rounded-lg bg-gray-50 dark:bg-gray-800/60 p-3">
@@ -58,7 +67,7 @@ export function StaticDownloads() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Download ${first.title} for ${ARCH_LABEL[d.architecture] ?? d.architecture}${d.size ? ` (${d.size})` : ''}`}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-[13px] font-semibold text-gray-900 dark:text-white hover:border-blue-500 hover:text-blue-700 dark:hover:text-blue-300"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-[13px] font-semibold text-gray-900 dark:text-white hover:border-blue-500 hover:text-blue-700 dark:hover:border-blue-400 dark:hover:text-blue-300"
                   >
                     <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v11m-5-4 5 5 5-5M5 20h14" />
@@ -72,7 +81,7 @@ export function StaticDownloads() {
           );
         })}
       </ul>
-      <a href={UUP_GUIDE} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-[13px] text-blue-700 dark:text-blue-300 hover:underline">
+      <a href={UUP_GUIDE} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-[13px] text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline">
         How to build your own ISO with UUP dump
       </a>
     </section>

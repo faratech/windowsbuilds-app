@@ -27,7 +27,7 @@ const GRID = '@2xl:grid @2xl:grid-cols-[5.5rem_minmax(0,1.3fr)_minmax(8.5rem,1fr
 
 function Row({ row, active, onOpen }: { row: VersionRow; active: boolean; onOpen: (b: BuildRecord) => void }) {
   const date = formatBuildDate(row.releaseDate ?? (row.time ? row.time / 1000 : null), SHORT_DATE, '');
-  const numberClass = 'font-mono text-[15px] font-semibold text-blue-700 dark:text-blue-300 hover:underline';
+  const numberClass = 'font-mono text-[15px] font-semibold text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline';
   return (
     <li
       className={cn(
@@ -71,7 +71,7 @@ function Row({ row, active, onOpen }: { row: VersionRow; active: boolean; onOpen
         <span className="@2xl:text-[13px] @2xl:text-gray-700 @2xl:dark:text-gray-300">{date}</span>
         <span className="@2xl:text-right">
           {row.historyHref && (
-            <a href={row.historyHref} className="text-blue-700 dark:text-blue-300 hover:underline @2xl:text-[13px]">
+            <a href={row.historyHref} className="text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline @2xl:text-[13px]">
               {row.historyLabel}
             </a>
           )}
@@ -153,7 +153,7 @@ export const VersionGuide: React.FC<VersionGuideProps> = ({ tab, builds, activeT
       )}
       {ended.length > 0 && (
         <details className="group border-t border-gray-100 dark:border-gray-800">
-          <summary className="cursor-pointer list-none px-4 sm:px-5 py-2.5 text-sm font-medium text-blue-700 dark:text-blue-300 hover:underline">
+          <summary className="cursor-pointer list-none px-4 sm:px-5 py-2.5 text-sm font-medium text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline">
             <span className="group-open:hidden">Show {ended.length} ended {ended.length === 1 ? 'version' : 'versions'} ({ended.map((r) => r.name).join(', ')})</span>
             <span className="hidden group-open:inline">Hide ended versions</span>
           </summary>
@@ -164,7 +164,7 @@ export const VersionGuide: React.FC<VersionGuideProps> = ({ tab, builds, activeT
       )}
       {windows && source && (
         <p className="px-4 sm:px-5 py-3 border-t border-gray-100 dark:border-gray-800 text-xs text-gray-600 dark:text-gray-400">
-          <a href={source.source_url!} target="_blank" rel="noopener noreferrer" className="text-blue-700 dark:text-blue-300 hover:underline">Microsoft release information</a>
+          <a href={source.source_url!} target="_blank" rel="noopener noreferrer" className="text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline">Microsoft release information</a>
           {' · Verified '}{formatBuildDate(source.verified_at, SHORT_DATE)}
           {source.stale ? ' · Refresh delayed; showing the last verified release information.' : ' · Checked every two hours.'}
         </p>

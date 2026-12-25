@@ -24,7 +24,9 @@ Release tables provide public build identities, official release dates, KBs and
 support dates. KB-less initial GA rows are retained. Flight Hub provides exact
 Insider channels and version associations. The narrowly scoped 26300 Release
 Preview fallback follows Microsoft's August 27, 2026 announcement; confirmed
-public builds take precedence. Unnamed Future Platforms flights stay unnamed.
+public builds take precedence. Windows 11 Future Platforms flights in the
+29500–29999 series map to `27H2` (`preview`); other unknown future bases
+(such as `30xxx+`) stay unnamed.
 
 Each source updates independently. Failed downloads or incomplete lifecycle
 parses retain that source's last verified section. Publication uses a file lock
