@@ -65,7 +65,7 @@ export const CHANNEL_META: Record<ReleaseChannel, ChannelMeta> = {
     icon: '📦',
     badgeClass: 'wf-solid-badge bg-green-700 text-white',
     order: 7,
-    aria: 'Retail / general availability release build',
+    aria: 'Release — retail / general availability build',
   },
   stable: {
     label: 'Stable',

@@ -78,7 +78,7 @@
            the nav to a 64px rail by adding .is-active, and an unconditional
            !important pin here kept the < toggle from shrinking it (bug,
            2026-08-28). */
-        .p-sideNav:not(.is-active) { flex: 0 0 200px !important; }
+        html:not(.wf4-shellNavStoredCompact) .p-sideNav:not(.is-active) { flex: 0 0 200px !important; }
         #windows-builds-root { width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; min-height: 600px; contain: layout; }
 
         /* Server-rendered tracker content. It lives INSIDE the React mount

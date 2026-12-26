@@ -66,7 +66,7 @@ export function StaticDownloads() {
                     href={d.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Download ${first.title} for ${ARCH_LABEL[d.architecture] ?? d.architecture}${d.size ? ` (${d.size})` : ''}`}
+                    aria-label={`${ARCH_LABEL[d.architecture] ?? d.architecture}${d.size ? ` ${d.size}` : ''} — Download ${first.title}`}
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-[13px] font-semibold text-gray-900 dark:text-white hover:border-blue-500 hover:text-blue-700 dark:hover:border-blue-400 dark:hover:text-blue-300"
                   >
                     <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">

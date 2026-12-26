@@ -42,7 +42,8 @@ export const QuickFilterBar: React.FC<QuickFilterBarProps> = ({ activeChannel, o
             type="button"
             onClick={() => onSelect(active ? null : ch)}
             aria-pressed={active}
-            aria-label={meta.aria}
+            aria-label={`${meta.label} ${counts.get(ch) ?? 0} — ${meta.aria}`}
+            title={meta.aria}
             className={cn(chip, active ? on : off)}
           >
             {meta.label}

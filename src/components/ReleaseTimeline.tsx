@@ -41,7 +41,7 @@ const GroupRow = React.memo(function GroupRow({ group, onOpen }: { group: Releas
                 key={item.number}
                 href={item.href}
                 title={item.label ? `${item.label} — build ${item.number}` : undefined}
-                className="text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline"
+                className="inline-flex min-h-[24px] items-center text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200 hover:underline"
               >
                 {item.number}
               </a>
