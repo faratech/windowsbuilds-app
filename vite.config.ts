@@ -22,6 +22,11 @@ export default defineConfig({
     // Emit dist/.vite/manifest.json so update-controller.sh can resolve the
     // hashed entry assets deterministically instead of guessing with `ls -t`.
     manifest: true,
+    // deploy.sh flattens dist/assets/* into /js/WindowsBuilds/ instead of
+    // /builds/assets/, while XenForo <head> already modulepreloads entry +
+    // vendor chunks; disable Vite's runtime /builds/assets/ preload helper so
+    // lazy ES dynamic imports resolve cleanly relative to /js/WindowsBuilds/.
+    modulePreload: false,
     rollupOptions: {
       output: {
         manualChunks(id: string) {

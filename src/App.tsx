@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -7,15 +7,22 @@ import {
   Globe24Regular,
   Server24Regular,
   WindowApps24Regular,
-} from '@fluentui/react-icons';
-import type { FluentIcon } from '@fluentui/react-icons';
+  type ProductIcon,
+} from './components/ProductIcons';
 import { ThemeProvider } from './contexts/ThemeContext';
-import { BuildCard } from './components/BuildCard';
-import { BuildListItem } from './components/BuildListItem';
-import { BuildDetailsModal } from './components/BuildDetailsModal';
 import { StaticDownloads } from './components/StaticDownloads';
 import { Button } from './components/ui/Button';
 import { SkeletonBuildItem } from './components/ui/Skeleton';
+
+const BuildCard = lazy(() =>
+  import('./components/BuildCard').then((m) => ({ default: m.BuildCard })),
+);
+const BuildListItem = lazy(() =>
+  import('./components/BuildListItem').then((m) => ({ default: m.BuildListItem })),
+);
+const BuildDetailsModal = lazy(() =>
+  import('./components/BuildDetailsModal').then((m) => ({ default: m.BuildDetailsModal })),
+);
 import { cn } from './utils/cn';
 import type { TabType, FilterOptions, SortBy } from './types';
 import { QuickFilterBar } from './components/filters/QuickFilterBar';
@@ -82,7 +89,7 @@ const TAB_PATHS: Record<TabType, string> = {
 const PRODUCT_TABS: ReadonlyArray<{
   id: TabType;
   label: string;
-  icon: FluentIcon;
+  icon: ProductIcon;
   tone: string;
 }> = [
   { id: 'windows11', label: 'Windows 11', icon: WindowApps24Regular, tone: 'windows11' },
@@ -901,15 +908,23 @@ function AppContent() {
                               <div className="flex-shrink-0 w-16">Actions</div>
                             </div>
                           )}
-                          <div className={cn(viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4' : 'space-y-2')}>
-                            {listBuilds.slice(0, visibleCount).map((build, index) =>
-                              viewMode === 'grid' ? (
-                                <BuildCard key={buildKey(build, index)} build={build} onSelect={setSelectedBuild} />
-                              ) : (
-                                <BuildListItem key={buildKey(build, index)} build={build} onSelect={setSelectedBuild} />
-                              ),
-                            )}
-                          </div>
+                          <Suspense
+                            fallback={
+                              <div className="space-y-3">
+                                {Array.from({ length: 4 }, (_, i) => <SkeletonBuildItem key={`view-skeleton-${i}`} />)}
+                              </div>
+                            }
+                          >
+                            <div className={cn(viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4' : 'space-y-2')}>
+                              {listBuilds.slice(0, visibleCount).map((build, index) =>
+                                viewMode === 'grid' ? (
+                                  <BuildCard key={buildKey(build, index)} build={build} onSelect={setSelectedBuild} />
+                                ) : (
+                                  <BuildListItem key={buildKey(build, index)} build={build} onSelect={setSelectedBuild} />
+                                ),
+                              )}
+                            </div>
+                          </Suspense>
                         </div>
                       )}
                       {remaining > 0 && (
@@ -968,7 +983,9 @@ function AppContent() {
       </div>
 
       {selectedBuild && (
-        <BuildDetailsModal build={selectedBuild} isOpen onClose={() => setSelectedBuild(null)} />
+        <Suspense fallback={null}>
+          <BuildDetailsModal build={selectedBuild} isOpen onClose={() => setSelectedBuild(null)} />
+        </Suspense>
       )}
     </>
   );
