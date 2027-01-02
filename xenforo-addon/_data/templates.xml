@@ -759,12 +759,12 @@
 
     .wbb-item-title { grid-column: 2; font-weight: 600; }
     .wbb-item-meta { grid-column: 2; font-size: @xf-fontSizeSmallest; color: var(--wbb-muted); }
-    .wbb-kind { grid-row: 1 / span 2; align-self: start; margin-top: 2px; }
+    .wbb-kind { grid-row: ~"1 / span 2"; align-self: start; margin-top: 2px; }
 
     &--current .wbb-item-title { color: var(--wbb-accent); }
 
     .wbb-item-body { grid-column: 2; font-size: @xf-fontSizeSmaller; line-height: 1.45; }
-    &--ms .wbb-kind { grid-row: 1 / span 4; }
+    &--ms .wbb-kind { grid-row: ~"1 / span 4"; }
 }
 .wbb-list--compact .wbb-item
 {
