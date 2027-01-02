@@ -501,9 +501,9 @@ class Builds extends AbstractController
         // comment must not spell an entry out, or the scripts that read the
         // active paths (first match wins) and check the rewrite would match it.
         $assets = [
-            'css' => '/js/WindowsBuilds/index-CDkZA9b3.css',
-            'js' => '/js/WindowsBuilds/index-Cy7pUGSN.js',
-            'vendor' => '/js/WindowsBuilds/vendor-vVBNBLL0.js',
+            'css' => '/js/WindowsBuilds/index-DxaIu04B.css',
+            'js' => '/js/WindowsBuilds/index-DwafSrg3.js',
+            'vendor' => '/js/WindowsBuilds/vendor-vg1T4-yg.js',
         ];
 
         $meta = $this->getSectionMeta($section, $isBareLanding);

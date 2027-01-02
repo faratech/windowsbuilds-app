@@ -2,7 +2,7 @@
     "src/addons/WindowsBuilds/addon.json": "3114ee620d7e0e92d072d7910f16e3eed826bb5b494a6cf1ed51adf4ad2e5a91",
     "src/addons/WindowsBuilds/CLAUDE.md": "f70a07ee171cff092c74fff6320b668b63c627813a32e4aa6bc21ac1691e3874",
     "src/addons/WindowsBuilds/Cron/GenerateSitemap.php": "37578f65bf4cf63bb3d732c217a95da209b4fe6c5826570fbe1b2ad9a7d4c783",
-    "src/addons/WindowsBuilds/Pub/Controller/Builds.php": "06ba7adf59df1061c39b3072777197ec97d03e892be84d9bfd4bf502c3c7c18d",
+    "src/addons/WindowsBuilds/Pub/Controller/Builds.php": "c39c50c51874fd9c0184d07de780f5417a9e42595fc5d4976e396274ec23ecaf",
     "src/addons/WindowsBuilds/Service/EdgeUpdates.php": "5aa32c53106db83e5ac23ef904a9a98b2aa94618d6c150cb6c298c0a46423554",
     "src/addons/WindowsBuilds/Service/ExtractCab.php": "c9de60da3388c7acb32c06efd3fd21c605ef6555310c497bc08afe68f52fd9c8",
     "src/addons/WindowsBuilds/Service/FetchGate.php": "839cd8887fca50872a416a60cebaf04a16810af9bc1f02438e70c4e84ca30239",
